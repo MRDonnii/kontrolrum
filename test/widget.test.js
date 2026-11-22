@@ -31,7 +31,7 @@ test('device key: random kr_dev_ key, only its hash on disk (chmod 600), verify,
   assert.equal(d.verify(`Bearer ${token}`).device.id, device.id);
   assert.equal(d.verify(`bearer ${token}  `).device.id, device.id);
   assert.equal(d.verify(token).error, 'unauthorized', 'only as Bearer');
-  assert.equal(d.verify(`Bearer ${token.slice(0, -1)}A`).error, 'unauthorized');
+  assert.equal(d.verify(`Bearer ${token.slice(0, -1)}${token.endsWith('A') ? 'B' : 'A'}`).error, 'unauthorized');
   assert.equal(d.verify('Bearer kr_session=abc').error, 'unauthorized');
   assert.equal(d.verify('').error, 'unauthorized');
   d.revoke(device.id, 'admin');
