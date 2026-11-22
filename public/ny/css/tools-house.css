@@ -1,0 +1,517 @@
+/* Kontrolrum "ny" · tools-house.css – AREA: Styring, Varme, Forlad huset, Energi (SPEC D14: Apple Home style).
+   Loaded after base.css and shell.css (tokens, materials, primitives, regimes: see CONTRACT.md). Every rule is scoped to
+   #toolView[data-page=heat|leave|energy] (Styring: css/styring.css); the markup is js/tools-house.js (own renderers on the engine's data).
+
+   STYRING – the reference page of the layout system (SPEC D15): compact accessory tiles (base.css .cg-tile: OFF = dim
+   translucent · ON = white with dark text, the disc in the kind's colour · a lock green when locked, white with a red disc when
+   not, and it asks – data-confirm · unavailable = faded; a lit dimmable lamp carries its % and a slim slider), rooms packed as a
+   masonry of room groups, the room strip on top. Buttons + scrollIntoView, scroll-margin on each room. */
+
+/* STYRING: its own file since 1.74.0 – css/styring.css (the three views). */
+
+/* ============================================ VARME ============================================
+   head (house mode = .cg-seg) · section "Rum" = .cg-tiles.roomy of CLIMATE TILES (.cg-tile.th-clim: disc, name + state, the
+   temperature now at the right, then − target + and the power button – under the name when the tile is narrow, beside it
+   from 470 px) · Varmepumper as a grouped list (one line per pump on a wide plate) · the Ventilation card (see below).
+   Heating now = the white ON tile, orange disc, "Varmer". */
+#toolView[data-page=heat]{--th-heat-ink:#b04a00}         /* "Varmer" on the white ON surface (AA on white in both themes) */
+#toolView[data-page=heat] .th-heat>:is(.cg-sec:first-child,.th-moderow+.cg-sec){margin-top:calc(var(--sec-gap) - 12px)}
+#toolView[data-page=heat] .th-mode{display:inline-flex;align-items:center;gap:10px;min-width:0;max-width:100%}
+#toolView[data-page=heat] .th-mode-l{font:600 13px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--tx-3)}
+#toolView[data-page=heat] .th-seg{flex:none}
+#toolView[data-page=heat] .th-seg button:disabled:not(.on){opacity:.5;cursor:default}
+/* the climate tile */
+#toolView[data-page=heat] .th-clim{flex-wrap:wrap;align-items:center;row-gap:10px;column-gap:var(--tile-gap)}
+#toolView[data-page=heat] .th-clim>.cg-tile-t{display:block;flex:1 1 0;min-width:0}
+#toolView[data-page=heat] .th-clim>.cg-tile-t>small{margin:1px 0 0;max-width:none;text-align:left}
+#toolView[data-page=heat] .th-clim small.th-heating{color:var(--th-heat-ink);font-weight:650}
+#toolView[data-page=heat] .th-cur{align-self:center;font:700 calc(var(--fs-tile) + 7px)/1 var(--sans);letter-spacing:-.02em}
+#toolView[data-page=heat] .th-cur i{font-size:.85em;font-weight:500;color:inherit;opacity:.5}
+#toolView[data-page=heat] .th-clim>.th-cl{display:flex;flex:1 1 100%;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+/* D15.2: prefer the column count that divides the set – 9 or 6 rooms in a four-across set go three across */
+@container cg-tiles (min-width:1000px) and (max-width:1299.98px){
+  #toolView[data-page=heat] .th-cgrid:has(>:last-child:nth-child(3n)):not(:has(>:last-child:nth-child(4n)))>*{--per:3}
+}
+@container cg-tile (min-width:470px){
+  #toolView[data-page=heat] .th-clim>.th-cl{flex:0 0 auto;gap:12px}
+}
+/* names never break inside a word (two lines at most) · a narrow tile (three across on an iPad) gets the compact stepper:
+   no "Mål" word, a slimmer figure, so − target + and the power button stay inside the tile */
+#toolView[data-page=heat] .th-clim>.cg-tile-t>b{overflow-wrap:normal;word-break:normal;hyphens:manual;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+@container cg-tile (max-width:269.98px){
+  #toolView[data-page=heat] .th-clim .th-step b{min-width:52px}
+  #toolView[data-page=heat] .th-clim .th-step b small{display:none}
+  #toolView[data-page=heat] .th-clim .th-cur{font-size:calc(var(--fs-tile) + 3px)}
+}
+#toolView[data-page=heat] .th-clim.is-off :is(b,.th-cur){color:var(--tx-3)}
+#toolView[data-page=heat] .th-offtx{font-size:var(--fs-small);color:var(--tx-3)}
+#toolView[data-page=heat] .th-pw{display:grid;place-items:center;flex:none;width:var(--ctl-sm);height:var(--ctl-sm);border-radius:50%;background:var(--ctl-bg);color:var(--tx-2);cursor:pointer;transition:transform var(--t-fast) var(--ease),background-color var(--t-fast)}
+#toolView[data-page=heat] .th-pw:hover{background:var(--ctl-bg-h);color:var(--tx)}
+#toolView[data-page=heat] .th-pw:active{transform:scale(.92)}
+#toolView[data-page=heat] .th-pw svg{width:16px;height:16px}
+/* the stepper capsule: − target + */
+#toolView[data-page=heat] .th-step{display:inline-flex;align-items:center;gap:4px;flex:none;padding:2px;border-radius:999px;background:var(--well)}
+#toolView[data-page=heat] .th-step.ro{padding:0 14px;min-height:var(--ctl-sm)}
+#toolView[data-page=heat] .th-step button{display:grid;place-items:center;width:var(--ctl-sm);height:var(--ctl-sm);border-radius:50%;background:var(--ctl-bg);box-shadow:var(--ctl-shadow);font:450 20px/1 var(--sans);color:var(--tx);cursor:pointer;transition:transform var(--t-fast) var(--ease),background-color var(--t-fast)}
+#toolView[data-page=heat] .th-step button:hover{background:var(--ctl-bg-h)}
+/* the − / + and the power button are drawn at --ctl-sm (36 on the phone) and pressed over --tap: an invisible ::after, as the
+   shared controls in base.css (these are plain buttons, which its hit-area rule does not cover) */
+#toolView[data-page=heat] :is(.th-step button,.th-pw){position:relative}
+#toolView[data-page=heat] :is(.th-step button,.th-pw)::after{content:'';position:absolute;inset:min(0px,calc((100% - var(--tap)) / 2));border-radius:50%}
+#toolView[data-page=heat] .th-step button:active{transform:scale(.92)}
+#toolView[data-page=heat] .th-step b{display:inline-flex;align-items:baseline;justify-content:center;gap:5px;min-width:86px;font:650 16px/1 var(--sans);font-variant-numeric:tabular-nums;white-space:nowrap}
+#toolView[data-page=heat] .th-step b small{font:500 13px/1 var(--sans);color:var(--tx-3)}
+/* inside the white ON tile the controls take the dark inks */
+#toolView[data-page=heat] .th-clim.on .th-step{background:rgba(255,255,255,.2)}
+#toolView[data-page=heat] .th-clim.on :is(.th-step button,.th-pw){background:#fff;box-shadow:0 1px 3px rgba(120,30,0,.25);color:#c2410c}
+#toolView[data-page=heat] .th-clim.on .th-step b small{color:rgba(255,255,255,.8)}
+/* the grouped lists: heat pumps (name/state/temperature, then mode + target, then its switch) and ventilation */
+#toolView[data-page=heat] .th-prow{display:flex;flex-direction:column;justify-content:center;gap:10px;padding:14px 0}
+#toolView[data-page=heat] .th-pl{display:flex;align-items:center;gap:12px;min-width:0}
+#toolView[data-page=heat] .th-pl .cg-disc{width:34px;height:34px;font-size:17px}
+#toolView[data-page=heat] .th-pn{display:grid;gap:1px;flex:1;min-width:0}
+#toolView[data-page=heat] .th-pn b{font:600 var(--fs-tile)/1.22 var(--sans);overflow-wrap:break-word}
+#toolView[data-page=heat] .th-pn small{font-size:var(--fs-tile-s);color:var(--tx-2)}
+#toolView[data-page=heat] .th-pn small.th-heating{color:var(--tint-tx);font-weight:650}
+#toolView[data-page=heat] .th-pcur{font:700 calc(var(--fs-tile) + 7px)/1 var(--sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#toolView[data-page=heat] .th-pcur i{font-style:normal;font-size:.85em;font-weight:500;opacity:.5}
+#toolView[data-page=heat] .th-prow.is-off :is(.th-pn b,.th-pcur){color:var(--tx-3)}
+#toolView[data-page=heat] .th-pcur.th-proom small{margin-left:4px;font:500 var(--fs-small)/1 var(--sans);letter-spacing:0;color:var(--tx-3)}
+#toolView[data-page=heat] .th-pcur.th-pnone{font:500 var(--fs-small)/1.2 var(--sans);letter-spacing:0;color:var(--tx-3)}
+#toolView[data-page=heat] .th-pc{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+#toolView[data-page=heat] .th-pc .th-tog{width:auto;margin-left:auto;gap:10px}
+#toolView[data-page=heat] .th-prow.th-auto{padding:6px 0}
+#toolView[data-page=heat] .th-tog{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:var(--tap);font:500 var(--fs-small)/1.25 var(--sans);color:var(--tx-2);text-align:left;cursor:pointer}
+#toolView[data-page=heat] .th-auto .th-tog{font:600 var(--fs-body)/1.25 var(--sans);color:var(--tx)}
+#toolView[data-page=heat] .th-tog.on{color:var(--tx)}
+#toolView[data-page=heat] .th-tog:disabled{opacity:.55;cursor:default}
+#toolView[data-page=heat] .th-tog .sw{flex:none}
+#toolView[data-page=heat] .th-vrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;min-height:var(--row);padding:9px 0}
+#toolView[data-page=heat] .th-vk{display:grid;gap:1px;flex:1 0 auto;min-width:0}
+#toolView[data-page=heat] .th-vk b{font:600 var(--fs-tile)/1.22 var(--sans)}
+#toolView[data-page=heat] .th-vk small{font-size:var(--fs-tile-s);color:var(--tx-3)}
+#toolView[data-page=heat] .th-vc{display:flex;justify-content:flex-end;margin-left:auto;max-width:100%;min-width:0}
+#toolView[data-page=heat] .th-btnrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+#toolView[data-page=heat] .th-btnrow .btn svg{width:14px;height:14px}
+/* the house mode: in the head from 1000 px; below that its own row under the head (equal segments, the whole width on a
+   phone, the short word for "Ingen hjemme") – the sentence and the stuck bar are never squeezed by it */
+#toolView[data-page=heat] .th-seg .th-sh{display:none}
+#toolView[data-page=heat] .th-moderow{display:none}
+@media (max-width:999.98px){
+  #toolView[data-page=heat] .th-mode{display:none}
+  #toolView[data-page=heat] .th-moderow{display:flex;align-items:center;gap:12px;margin-top:calc(var(--sec-gap) - 12px)}
+  #toolView[data-page=heat] .th-moderow .th-seg{flex:0 1 auto;min-width:0}
+  #toolView[data-page=heat] .th-heat>.th-moderow+.cg-sec{margin-top:var(--sec-gap)}
+}
+@media (max-width:599px){
+  #toolView[data-page=heat] .th-moderow .th-mode-l{display:none}
+  #toolView[data-page=heat] .th-moderow .th-seg{flex:1 1 auto;display:flex}
+  /* six modes across 358 px: each segment as wide as its word plus an even share of the rest ("Normal" and "Gæster" got
+     cramped in six equal segments, the chosen capsule touching the letters) */
+  #toolView[data-page=heat] .th-moderow .th-seg>button{flex:1 1 auto;min-width:0;padding-inline:6px;font-size:13.5px;letter-spacing:-.01em;text-align:center}
+  /* the refresh button would stand alone on a row under the sentence: it lives in the stuck bar only */
+  html:not(.cg-stuck) #toolView[data-page=heat] .cg-headbar .cg-head-acts{display:none}
+  #toolView[data-page=heat] .th-seg .th-lg{display:none}
+  #toolView[data-page=heat] .th-seg .th-sh{display:inline}
+  /* a heat pump's mode across the row, its options shared evenly (iOS) */
+  #toolView[data-page=heat] .th-pc>.th-seg{display:flex;flex:1 1 100%}
+  #toolView[data-page=heat] .th-pc>.th-seg>button{flex:1 1 0;min-width:0;padding-inline:4px;text-align:center}
+  /* a heat pump: its mode across the row, its target as the same wide stepper as Eftervarme, then "Billigste kilde" as an iOS
+     switch row (the word at the left, the switch at the right) – beside the stepper the word broke onto two lines */
+  #toolView[data-page=heat] .th-pc>.th-step{flex:1 1 100%;justify-content:space-between}
+  #toolView[data-page=heat] .th-pc .th-tog{flex:1 1 100%;margin-left:0;justify-content:space-between}
+}
+
+/* a wide heat-pump list (the portrait monitor, the Kiosk, a desktop): one line per pump – name and temperature at the left,
+   mode, target and "Billigste kilde" at the right – instead of two lines with the right half empty */
+#toolView[data-page=heat] .th-pumps .cg-plate{container:th-pumps / inline-size}
+@container th-pumps (min-width:760px){
+  #toolView[data-page=heat] .th-prow:not(.th-auto){flex-direction:row;align-items:center;gap:24px}
+  #toolView[data-page=heat] .th-prow:not(.th-auto)>.th-pl{flex:0 0 clamp(220px,30%,320px)}
+  #toolView[data-page=heat] .th-prow:not(.th-auto)>.th-pc{flex:1 1 0;justify-content:flex-end;flex-wrap:nowrap;gap:14px}
+  #toolView[data-page=heat] .th-prow:not(.th-auto) .th-pc .th-tog{flex:none;margin-left:6px}
+}
+
+/* ============================================ VENTILATION (the HCH5 card) ============================================
+   ONE plate (.th-vcard, js ventCard): alarm/warning lines · the air-flow picture (.th-flow: an SVG of the two air lanes
+   through the exchanger, the temperatures as HTML at the four ends, the heat recovery in the middle) · the figures
+   (.th-vfig: small wells, 2 across on a phone, 3–4 across when wide) · the controls as a grouped list (.th-vctl). From 860 px
+   card width the picture + figures (left) and the controls (right) stand side by side, the figures pushed to the bottom so
+   both columns end on the same line (D15.5). The state mark + word sit in the section header. */
+#toolView[data-page=heat] .th-vst{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+#toolView[data-page=heat] .th-vst.ok{color:var(--tx-2)}
+#toolView[data-page=heat] .th-vst.warn{color:var(--warn)}
+#toolView[data-page=heat] .th-vst.crit{color:var(--crit)}
+#toolView[data-page=heat] .th-vcard{container:th-vcard / inline-size}
+#toolView[data-page=heat] .th-vgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+#toolView[data-page=heat] .th-vleft{display:flex;flex-direction:column;gap:18px;min-width:0}
+@container th-vcard (min-width:860px){
+  #toolView[data-page=heat] .th-vgrid{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);grid-template-areas:"a a" "l c";column-gap:30px}
+  #toolView[data-page=heat] .th-va{grid-area:a}
+  #toolView[data-page=heat] .th-vleft{grid-area:l}
+  /* a taller control column: the picture takes the spare height and sits centred in it, the figures follow right under it */
+  #toolView[data-page=heat] .th-vpic{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center}
+  #toolView[data-page=heat] .th-vctl{grid-area:c;padding-left:30px;border-left:1px solid var(--line)}
+  #toolView[data-page=heat] .th-vctl>*{flex:1 0 auto}            /* rows share a taller column's height evenly */
+}
+/* alarm and warning lines */
+#toolView[data-page=heat] .th-valerts{display:grid;gap:6px}
+#toolView[data-page=heat] .th-valert{display:flex;align-items:baseline;gap:9px;margin:0;font:600 var(--fs-body)/1.35 var(--sans)}
+#toolView[data-page=heat] .th-valert .th-mk{position:relative;top:1px}
+#toolView[data-page=heat] .th-valert.crit{color:var(--crit)}
+#toolView[data-page=heat] .th-valert.note{font-weight:500;color:var(--tx-2)}
+/* the air-flow picture */
+#toolView[data-page=heat] .th-vpic{container:th-vpic / inline-size}
+#toolView[data-page=heat] .th-flow{position:relative;aspect-ratio:320/170;width:100%}
+#toolView[data-page=heat] .th-flow>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#toolView[data-page=heat] .th-fl-c{stop-color:var(--k-water)}
+#toolView[data-page=heat] .th-fl-w{stop-color:var(--k-heat)}
+#toolView[data-page=heat] .th-fl-lane{fill:none;stroke:url(#th-vg);stroke-width:7;stroke-linecap:round}
+#toolView[data-page=heat] .th-fl-ex{fill:var(--well);stroke:var(--line-2);stroke-width:1}
+#toolView[data-page=heat] .th-fl-ch{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+#toolView[data-page=heat] .th-fl-coil rect{fill:var(--surface-solid,#2c2c2e);stroke:var(--tx-3);stroke-width:1.2}
+#toolView[data-page=heat] .th-fl-coil path{fill:none;stroke:var(--tx-3);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+#toolView[data-page=heat] .th-fl-coil.on rect{fill:var(--k-heat);stroke:var(--k-heat)}
+#toolView[data-page=heat] .th-fl-coil.on path{stroke:#fff}
+#toolView[data-page=heat] .th-flow.is-rest .th-fl-lane{opacity:.28}
+/* live (1.60.0): air dots along the lanes (speed = the fan's %, js anim()), the exchanger's plates carrying heat upward while it
+   recovers, the bypass lane cold, the afterheat coil glowing; still when the unit rests or the reader asks for less motion */
+#toolView[data-page=heat] .th-fl-cold{stroke:var(--k-water)}
+#toolView[data-page=heat] .th-fl-warm{stroke:var(--k-heat)}
+#toolView[data-page=heat] .th-fx.is-off b{font-size:clamp(16px,4.4cqi,24px);color:var(--k-water)}
+#toolView[data-page=heat] .th-fl-air{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-dasharray:.1 15.9;opacity:.75;animation:thAir linear infinite}
+@keyframes thAir{to{stroke-dashoffset:-16}}
+#toolView[data-page=heat] .th-fl-plates path{fill:none;stroke:var(--line-2);stroke-width:1.4}
+#toolView[data-page=heat] .th-flow.is-rec .th-fl-plates path{stroke:var(--k-heat);stroke-opacity:.55;stroke-dasharray:6 10;animation:thPlate linear infinite}
+@keyframes thPlate{to{stroke-dashoffset:-16}}
+#toolView[data-page=heat] .th-flow.is-bypass .th-fl-ex{opacity:.6}
+#toolView[data-page=heat] .th-fl-coil.on rect{animation:thCoil 2.4s ease-in-out infinite}
+@keyframes thCoil{50%{filter:drop-shadow(0 0 5px var(--k-heat))}}
+@media (prefers-reduced-motion:reduce){#toolView[data-page=heat] :is(.th-fl-air,.th-fl-plates path,.th-fl-coil.on rect){animation:none}}
+#toolView[data-page=heat] .th-ft{position:absolute;display:flex;flex-direction:column;gap:2px;line-height:1}
+#toolView[data-page=heat] .th-ft.tl{left:0;top:0}
+#toolView[data-page=heat] .th-ft.tr{right:0;top:0;align-items:flex-end;text-align:right}
+#toolView[data-page=heat] .th-ft.bl{left:0;bottom:0;flex-direction:column-reverse}
+#toolView[data-page=heat] .th-ft.br{right:0;bottom:0;flex-direction:column-reverse;align-items:flex-end;text-align:right}
+#toolView[data-page=heat] .th-ft small{font:500 clamp(13px,3.1cqi,16px)/1.2 var(--sans);color:var(--tx-2)}
+#toolView[data-page=heat] .th-ft b{font:700 clamp(20px,6.6cqi,34px)/1.05 var(--sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#toolView[data-page=heat] :is(.th-ft,.th-fx) b i{font-style:normal;font-weight:500;opacity:.55}
+#toolView[data-page=heat] .th-fs{position:absolute;top:50%;transform:translateY(-50%);font:600 clamp(13px,2.9cqi,15px)/1 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--tx-3)}
+#toolView[data-page=heat] .th-fs.l{left:0} #toolView[data-page=heat] .th-fs.r{right:0}
+#toolView[data-page=heat] .th-fx{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:3px;line-height:1;text-align:center}
+#toolView[data-page=heat] .th-fx b{font:700 clamp(19px,6.2cqi,32px)/1 var(--sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#toolView[data-page=heat] .th-fx small{font:500 clamp(13px,2.9cqi,15px)/1 var(--sans);color:var(--tx-2)}
+#toolView[data-page=heat] .th-fx.warn b{color:var(--warn)}
+#toolView[data-page=heat] .th-flow.is-rest .th-fx{opacity:.5}
+#toolView[data-page=heat] .th-fby{position:absolute;left:50%;top:0;transform:translateX(-50%);font:600 clamp(13px,2.9cqi,15px)/1 var(--sans);color:var(--k-water);white-space:nowrap}
+/* the figures */
+#toolView[data-page=heat] .th-vfigs{container:th-vfigs / inline-size}
+#toolView[data-page=heat] .th-vfig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+@container th-vfigs (max-width:479.98px){
+  #toolView[data-page=heat] .th-vf:last-child:nth-child(odd){grid-column:1 / -1}
+}
+@container th-vfigs (min-width:480px){
+  #toolView[data-page=heat] .th-vfig{grid-template-columns:repeat(var(--vf-cols,4),minmax(0,1fr));gap:10px}
+}
+@container th-vcard (min-width:860px){
+  #toolView[data-page=heat] .th-vleft .th-vfig{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #toolView[data-page=heat] .th-vleft .th-vf:last-child:nth-child(odd){grid-column:1 / -1}
+}
+#toolView[data-page=heat] .th-vf{display:flex;flex-direction:column;gap:2px;min-width:0;padding:9px 12px 10px;border-radius:14px;background:var(--well)}
+#toolView[data-page=heat] .th-vf small{font:500 var(--fs-small)/1.2 var(--sans);color:var(--tx-2)}
+#toolView[data-page=heat] .th-vf b{font:700 var(--fs-fig-s)/1.15 var(--sans);letter-spacing:-.015em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#toolView[data-page=heat] .th-vf b i{margin-left:3px;font-style:normal;font-weight:500;font-size:.68em;letter-spacing:0;color:var(--tx-2)}
+#toolView[data-page=heat] .th-vf span{font:400 var(--fs-small)/1.3 var(--sans);color:var(--tx-3);font-variant-numeric:tabular-nums}
+#toolView[data-page=heat] .th-vf.warn b{color:var(--warn)}
+#toolView[data-page=heat] .th-vf.crit b{color:var(--crit)}
+/* the controls: a grouped list (label + its explanation at the left, the control at the right); in a narrow list the rows
+   with many options put the control under the label, its options shared evenly (iOS) */
+#toolView[data-page=heat] .th-vctl{container:th-vctl / inline-size;display:flex;flex-direction:column;min-width:0}
+#toolView[data-page=heat] .th-vctl>*+*{border-top:1px solid var(--line)}
+#toolView[data-page=heat] .th-vctl .th-vk{flex:1 1 140px}
+#toolView[data-page=heat] .th-vctl .th-vk small{line-height:1.3}
+#toolView[data-page=heat] .th-vsw{width:100%;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+#toolView[data-page=heat] .th-vctl>.th-vsw:first-child{border-top:0}
+#toolView[data-page=heat] .th-vsw:disabled{cursor:default}
+#toolView[data-page=heat] .th-vsw .sw{flex:none;margin-left:auto}
+#toolView[data-page=heat] .th-vrow.is-run .th-vk small{color:var(--tint-tx);font-weight:600}
+#toolView[data-page=heat] .th-lvl button.pick{outline:1.5px dashed var(--tx-3);outline-offset:-4px}
+#toolView[data-page=heat] .th-vrow.full .th-vk{flex-basis:100%}
+#toolView[data-page=heat] .th-vrow.full .th-vc{flex:1 1 100%;margin-left:0}
+#toolView[data-page=heat] .th-vrow.full .th-vc>.th-seg{display:flex;flex:1 1 100%}
+#toolView[data-page=heat] .th-vrow.full .th-vc>.th-seg>button{flex:1 1 0;min-width:0;padding-inline:4px;text-align:center}
+@container th-vctl (max-width:459.98px){
+  #toolView[data-page=heat] .th-vrow.stack .th-vk{flex-basis:100%}
+  #toolView[data-page=heat] .th-vrow.stack .th-vc{flex:1 1 100%;margin-left:0}
+  #toolView[data-page=heat] .th-vrow.stack .th-vc>.th-seg{display:flex;flex:1 1 100%}
+  #toolView[data-page=heat] .th-vrow.stack .th-vc>.th-seg>button{flex:1 1 0;min-width:0;padding-inline:4px;text-align:center}
+  #toolView[data-page=heat] .th-vrow.stack .th-vc>.th-step{flex:1 1 auto;justify-content:space-between}
+  #toolView[data-page=heat] .th-vrow.stack .th-btnrow{flex:1 1 auto;flex-wrap:nowrap}
+  #toolView[data-page=heat] .th-vrow.stack .th-btnrow .btn{flex:1 1 0;min-width:0;padding-inline:8px}
+}
+
+/* ============================================ FORLAD HUSET ============================================
+   the summary line is the head; then one section per kind of thing that is not in order (disc + title + count + one action
+   on the wallpaper, one grouped list of checklist rows with fix capsules), packed by cg.masonry; long lists in two columns. */
+#toolView[data-page=leave] .th-leave>:first-child{margin-top:calc(var(--sec-gap) - 12px)}
+#toolView[data-page=leave] .th-lmas>.cg-sec,#toolView[data-page=leave] .th-lmas .cg-col>.cg-sec{margin-top:0}
+#toolView[data-page=leave] .th-lsec .cg-sec-h{align-items:center;gap:6px 12px}
+#toolView[data-page=leave] .th-lsec .cg-sec-h .cg-disc{width:34px;height:34px;font-size:17px}
+#toolView[data-page=leave] .th-lsec .cg-sec-h small{font:600 var(--fs-small)/1 var(--sans);color:var(--tx-2);font-variant-numeric:tabular-nums}
+/* the lights: a heading across the canvas (disc, title, "N lamper i M rum", Sluk alle), then one small group per room */
+#toolView[data-page=leave] .th-lhead{align-items:center;gap:6px 12px;margin:6px 0 2px}
+#toolView[data-page=leave] .th-lhead .cg-disc{width:34px;height:34px;font-size:17px}
+#toolView[data-page=leave] .th-lhead small{font:600 var(--fs-small)/1.2 var(--sans);color:var(--tx-2);font-variant-numeric:tabular-nums}
+#toolView[data-page=leave] .th-lroom .cg-sec-h{margin-bottom:6px}
+@media (max-width:599px){     /* phone: the count under the title, "Sluk alle" beside both (it never drops to a row of its own) */
+  #toolView[data-page=leave] .th-lhead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px}
+  #toolView[data-page=leave] .th-lhead>.cg-disc{grid-area:1/1/3/2}
+  #toolView[data-page=leave] .th-lhead>h2{grid-area:1/2}
+  #toolView[data-page=leave] .th-lhead>small{grid-area:2/2}
+  #toolView[data-page=leave] .th-lhead>.th-lall{grid-area:1/3/3/4}
+}
+
+#toolView[data-page=leave] .th-lroom .cg-sec-h h3{font:650 var(--fs-h3)/1.2 var(--sans);letter-spacing:-.01em}
+#toolView[data-page=leave] .th-lall{margin-left:auto}
+#toolView[data-page=leave] .th-lall svg{width:14px;height:14px}
+#toolView[data-page=leave] .th-two{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));column-gap:calc(var(--plate-pad) * 2)}
+#toolView[data-page=leave] .th-lrow{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:14px;min-height:var(--row);padding:6px 0}
+#toolView[data-page=leave] .th-lname{display:grid;gap:1px;min-width:0}
+#toolView[data-page=leave] .th-lname b{font-weight:600;overflow-wrap:break-word}
+#toolView[data-page=leave] .th-lname small{font-size:var(--fs-small);color:var(--tx-3)}
+#toolView[data-page=leave] .th-lm{font-size:var(--fs-small);color:var(--tx-2);text-align:right;font-variant-numeric:tabular-nums}
+#toolView[data-page=leave] .th-lrow .btn svg{width:14px;height:14px}
+#toolView[data-page=leave] .th-fixcrit{color:var(--crit)}
+#toolView[data-page=leave] .th-ok{margin-top:var(--gap)}
+#toolView[data-page=leave] .th-clear{display:flex;align-items:center;gap:16px;padding-block:18px}
+#toolView[data-page=leave] .th-clear>div{display:grid;gap:3px;min-width:0}
+#toolView[data-page=leave] .th-clear b{font:650 var(--fs-h3)/1.2 var(--sans)}
+#toolView[data-page=leave] .th-clear small{font-size:var(--fs-small);color:var(--tx-2)}
+
+
+/* ============================================ ENERGI ============================================
+   stat tiles in one full row (.cg-tiles of .cg-tile.th-stat) · "Time for time" = section + group with the chart · the money as
+   sections with grouped lists packed by cg.masonry (rows show only the figures they have, each with its word). */
+#toolView[data-page=energy] .th-energy>:first-child{margin-top:calc(var(--sec-gap) - 12px)}
+#toolView[data-page=energy] .th-stat>.cg-tile-t{display:block}
+#toolView[data-page=energy] .th-stat>.cg-tile-t>small{margin:0;max-width:none;text-align:left}
+#toolView[data-page=energy] .th-stat .th-k{font-weight:550;color:var(--tx-2)}
+#toolView[data-page=energy] .th-stat .th-fv{margin:2px 0;font:720 calc(var(--fs-tile) + 9px)/1.1 var(--sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#toolView[data-page=energy] .th-stat .th-fv i{margin-left:5px;font:500 var(--fs-tile-s)/1 var(--sans);font-style:normal;letter-spacing:0;color:var(--tx-3)}
+#toolView[data-page=energy] .th-stat>.cg-tile-t>small:last-child:not(.th-k){color:var(--tx-3)}
+#toolView[data-page=energy] button.th-stat>.cg-tile-t>small:last-child{color:var(--tint-tx);font-weight:550}
+#toolView[data-page=energy] .th-stat{padding-block:12px}
+/* the hour chart: today in the energy colour (solid – a see-through tint turned brown on dark), the hour now and the peak
+   full, yesterday as neutral outlines */
+#toolView[data-page=energy] .th-chart .cg-sec-h{flex-wrap:wrap}
+#toolView[data-page=energy] .th-legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-left:auto;align-self:center;font-size:var(--fs-small);color:var(--tx-2)}
+#toolView[data-page=energy] .th-legend span{display:inline-flex;align-items:center;gap:7px}
+#toolView[data-page=energy] .th-legend i{display:inline-block;width:10px;height:10px;border-radius:3px}
+#toolView[data-page=energy] .th-legend i.t{background:var(--k-energy);opacity:.72}
+#toolView[data-page=energy] .th-legend i.y{box-shadow:inset 0 0 0 1.5px var(--tx-3)}
+#toolView[data-page=energy] .th-legend i.pk{background:var(--k-energy)}
+#toolView[data-page=energy] .th-plot{position:relative;height:240px;margin:26px 0 30px 52px;border-bottom:1px solid var(--line-2)}
+#toolView[data-page=energy] .th-gl{position:absolute;left:0;right:0;border-top:1px dashed var(--line);pointer-events:none}
+#toolView[data-page=energy] .th-gl.z{border-top:0}
+#toolView[data-page=energy] .th-gl i{position:absolute;left:-52px;width:42px;text-align:right;bottom:-7px;font:400 13px/1 var(--sans);font-style:normal;color:var(--tx-3)}
+#toolView[data-page=energy] .th-cols{position:absolute;inset:0;display:flex;gap:4px}
+#toolView[data-page=energy] .th-col{position:relative;flex:1;min-width:0}
+#toolView[data-page=energy] .th-bars{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;gap:2px}
+#toolView[data-page=energy] .th-bars i{display:block;width:34%;max-width:15px;border-radius:4px 4px 0 0}
+#toolView[data-page=energy] .th-bars i.y{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--tx-3) 75%,transparent)}
+#toolView[data-page=energy] .th-bars i.t{width:42%;max-width:19px;background:var(--k-energy);opacity:.72}
+#toolView[data-page=energy] .th-col:hover .th-bars i.t{opacity:.9}
+#toolView[data-page=energy] .th-col:is(.now,.peak) .th-bars i.t{opacity:1}
+#toolView[data-page=energy] .th-col.now::before{content:'';position:absolute;top:-12px;bottom:0;left:50%;border-left:1px dashed var(--tx-3)}
+#toolView[data-page=energy] .th-nu{position:absolute;left:50%;top:-26px;transform:translateX(-50%);font:650 13px/1 var(--sans);color:var(--tx-2);white-space:nowrap}
+#toolView[data-page=energy] .th-peak{position:absolute;left:50%;transform:translate(-50%,-8px);font:650 14px/1 var(--sans);font-style:normal;white-space:nowrap;color:var(--tx);pointer-events:none}
+#toolView[data-page=energy] .th-peak.l{left:0;transform:translate(0,-8px)}
+#toolView[data-page=energy] .th-peak.r{left:auto;right:0;transform:translate(0,-8px)}
+#toolView[data-page=energy] .th-hr{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:9px;font:400 13px/1 var(--sans);color:var(--tx-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* the money: grouped lists, the figures right-aligned with their word */
+#toolView[data-page=energy] .th-egs>.cg-sec,#toolView[data-page=energy] .th-egs .cg-col>.cg-sec{margin-top:0}
+#toolView[data-page=energy] .th-egs{margin-top:var(--sec-gap)}
+#toolView[data-page=energy] .th-eg .cg-sec-h small b{font-weight:650;color:var(--tx)}
+#toolView[data-page=energy] .th-erow{gap:16px;padding-block:8px}
+#toolView[data-page=energy] .th-efs{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:4px 18px;max-width:70%;color:var(--tx)}
+#toolView[data-page=energy] .th-ef{white-space:nowrap;font-weight:550}
+#toolView[data-page=energy] .th-ef small{margin-right:6px;font:400 var(--fs-small)/1 var(--sans);color:var(--tx-3)}
+#toolView[data-page=energy] .th-ef i{font-style:normal;font-weight:400;color:var(--tx-3)}
+@media (max-width:599px){
+  #toolView[data-page=energy] .th-plot{height:180px;margin:28px 0 28px 40px}
+  #toolView[data-page=energy] .th-gl i{left:-40px;width:32px}
+  #toolView[data-page=energy] .th-cols{gap:2px}
+  #toolView[data-page=energy] .th-bars{gap:1px}
+  #toolView[data-page=energy] .th-hr:not(.h6){display:none}
+  #toolView[data-page=energy] .th-legend{margin-left:0;flex:1 1 100%}
+}
+
+/* shared: status marks, the footnote */
+#toolView:is([data-page=styring],[data-page=heat],[data-page=leave],[data-page=energy]) .th-mk{flex:none;width:10px;height:10px}
+#toolView:is([data-page=styring],[data-page=heat],[data-page=leave],[data-page=energy]) .th-mk.ok{fill:var(--good)}
+#toolView:is([data-page=styring],[data-page=heat],[data-page=leave],[data-page=energy]) .th-mk.warn{fill:var(--warn)}
+#toolView:is([data-page=styring],[data-page=heat],[data-page=leave],[data-page=energy]) .th-mk.crit{fill:var(--crit)}
+#toolView:is([data-page=styring],[data-page=heat],[data-page=leave],[data-page=energy]) .th-mk.on{fill:var(--k-light)}
+#toolView:is([data-page=styring],[data-page=heat],[data-page=leave],[data-page=energy]) .th-mk.rest{fill:none;stroke:var(--tx-3);stroke-width:1.4}
+#toolView:is([data-page=heat],[data-page=leave],[data-page=energy]) .th-err{margin-top:calc(var(--sec-gap) - 12px)}
+#toolView:is([data-page=styring],[data-page=heat],[data-page=leave],[data-page=energy]) .th-foot{margin:var(--sec-gap) 0 0;font-size:var(--fs-small);color:var(--tx-3)}
+/* a section heading never breaks its title inside a word: the facts beside it wrap under it instead */
+#toolView:is([data-page=heat],[data-page=leave],[data-page=energy]) .cg-sec-h{flex-wrap:wrap}
+#toolView:is([data-page=heat],[data-page=leave],[data-page=energy]) .cg-sec-h>h2{flex:0 0 auto;max-width:100%}
+
+/* Forlad huset: every group is only as tall as its rows (D15 – no stretched card with one row floating in it); the two
+   columns may end a few rows apart, which reads better than a card that is mostly empty */
+#toolView[data-page=leave] .th-lmas .cg-col>*{flex:0 0 auto}
+#toolView[data-page=leave] .th-lmas .cg-col>*>:last-child,#toolView[data-page=leave] .th-lmas .cg-col :where(.cg-plate.rows)>*{flex:0 0 auto}
+
+/* Styring: ONE tile height in both columns (D15 equal neighbours – QA: under "Kun tændte" the column with fewer rooms was
+   stretched to the other's end, so its single wide tiles grew to 1.5–2× the height of the same tile on the left). Rooms are
+   only as tall as their tiles; the masonry's weights keep the two column ends close. */
+#toolView[data-page=styring] .th-rooms .cg-col>*{flex:0 0 auto}
+#toolView[data-page=styring] .th-rooms .cg-col>*>:last-child{flex:0 0 auto}
+#toolView[data-page=styring] .th-rooms .cg-col .th-grid{align-content:start;grid-auto-rows:auto}
+
+/* ---------- Varme · Forbrug i dag (.th-use): one row per source – disc, name + split, the kWh today big at the right ---------- */
+#toolView .th-urow{display:flex;align-items:center;gap:12px;padding:12px 14px}
+#toolView .th-urow+.th-urow{border-top:1px solid var(--line)}
+#toolView .th-un{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#toolView .th-un small span{display:block}
+#toolView .th-un small,#toolView .th-uv small{color:var(--tx-3);font-size:var(--fs-small);line-height:1.35}
+#toolView .th-uv{display:flex;flex-direction:column;align-items:flex-end;text-align:right;flex:none}
+#toolView .th-uv b{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Forbrug i dag · the hour charts (.th-hcharts): 24 slim columns from midnight, stacked series, the running hour lighter */
+#toolView .th-hcharts{display:grid;grid-template-columns:2fr 1fr;gap:var(--gap-tile,12px);margin-bottom:var(--gap-tile,12px)}
+@media (max-width:760px){#toolView .th-hcharts{grid-template-columns:1fr}}
+#toolView .th-hchart{background:var(--well);border:1px solid var(--line);border-radius:18px;padding:12px 14px 10px;min-width:0}
+#toolView .th-hhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:10px}
+#toolView .th-hhead small{color:var(--tx-3);font-size:var(--fs-small)}
+#toolView .th-hleg{display:flex;gap:10px;margin-left:auto;color:var(--tx-2);font-size:var(--fs-small)}
+#toolView .th-hleg span{display:inline-flex;align-items:center;gap:5px}
+#toolView .th-hleg i{width:9px;height:9px;border-radius:3px;display:inline-block}
+#toolView .th-hbars{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;align-items:end;height:110px}
+#toolView .th-hb{position:relative;height:100%;display:flex;flex-direction:column-reverse;gap:2px;border-radius:4px 4px 0 0}
+#toolView .th-hb i{display:block;width:100%;min-height:2px;border-radius:4px 4px 1px 1px}
+#toolView .th-hb.is-empty{border-bottom:2px solid var(--line)}
+#toolView :is(.th-hb,.th-hleg) .k-rad{background:var(--k-heat)}
+#toolView :is(.th-hb,.th-hleg) .k-water{background:var(--k-water)}
+#toolView :is(.th-hb,.th-hleg) .k-el{background:var(--k-energy)}
+#toolView .th-hb .is-now{background:var(--tx-3);opacity:.55}
+#toolView .th-hb:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:3;white-space:nowrap;background:var(--surface-solid,#1c1c1e);color:var(--tx);border:1px solid var(--line-2);border-radius:10px;padding:6px 9px;font-size:var(--fs-small);pointer-events:none}
+#toolView .th-hb:hover{background:var(--tint)}
+#toolView .th-haxis{display:flex;justify-content:space-between;margin-top:5px;color:var(--tx-3);font-size:11px;font-variant-numeric:tabular-nums}
+#toolView .th-hb:nth-child(-n+5):hover::after{left:0;transform:none}
+#toolView .th-hb:nth-child(n+19):hover::after{left:auto;right:0;transform:none}
+/* bypass closed (1.60.1): the lanes cross in the exchanger – the supply lane over the extract lane with a thin gap, the
+   recovery figure as a pill on the crossing */
+#toolView[data-page=heat] .th-fl-gap{stroke:var(--well);stroke-width:13}
+#toolView[data-page=heat] .th-fx.on-x{background:var(--surface-solid,#1c1c1e);border:1px solid var(--line-2);border-radius:14px;padding:6px 10px;box-shadow:0 2px 10px rgb(0 0 0/.25)}
+/* the room's radiator in its climate tile (1.61.0): one quiet line under the controls */
+#toolView .th-ruse{flex:1 1 100%;flex-wrap:wrap;display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);color:var(--tx-3);font-size:var(--fs-small);line-height:1.3}
+#toolView .th-ruse svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#toolView .th-ruse b{display:inline;color:var(--tx-2);font-weight:600;font-variant-numeric:tabular-nums}
+#toolView .th-ruse>span:not(.th-vwrap){flex:1;min-width:0;display:inline}
+#toolView .th-ruse.on svg{color:var(--k-heat)}
+#toolView .th-vwrap{display:flex;align-items:center;gap:6px;flex:1 1 100%}
+#toolView .th-vbar{flex:1;height:5px;border-radius:99px;background:color-mix(in srgb,currentColor 14%,transparent);overflow:hidden}
+#toolView .th-vbar i{display:block;height:100%;border-radius:inherit;background:var(--tx-3)}
+#toolView .th-vpct{font-variant-numeric:tabular-nums;min-width:3ch;text-align:right}
+/* a room that heats now (1.61.0, "noget lækkert"): a warm glow that breathes, the flame flickers, the valve bar flows */
+#toolView[data-page=heat] .th-clim.on{position:relative;isolation:isolate;overflow:hidden;
+  /* not the white ON tile (user 2026-11-16 "ikke pænt"): a warm ember gradient with white type, the same in both themes */
+  --tx:#fff;--tx-2:rgba(255,255,255,.9);--tx-3:rgba(255,255,255,.8);--line:rgba(255,255,255,.25);--line-2:rgba(255,255,255,.35);--th-heat-ink:#fff;
+  --c:#fff;--c-ink:#ea580c;color:#fff;
+  background:linear-gradient(150deg,#ffa23a 0%,#f97316 48%,#dc4a14 100%);box-shadow:0 8px 24px -10px rgba(234,88,12,.65),inset 0 1px 0 rgba(255,255,255,.25)}
+#toolView[data-page=heat] :is(a,button).th-clim.on:hover{background-color:transparent}
+#toolView[data-page=heat] .th-clim.on .th-cur,#toolView[data-page=heat] .th-clim.on .cg-tile-t b{text-shadow:0 1px 2px rgba(120,30,0,.3)}
+#toolView[data-page=heat] .th-clim.on::before{content:"";position:absolute;inset:auto -20% -60% -20%;height:120%;z-index:-1;pointer-events:none;
+  background:radial-gradient(60% 55% at 50% 100%,rgba(255,224,138,.45),transparent 70%);animation:thGlow 4.5s ease-in-out infinite}
+@keyframes thGlow{0%,100%{opacity:.55;transform:translateY(6%)}50%{opacity:1;transform:translateY(0)}}
+#toolView[data-page=heat] .th-clim.on>.cg-disc svg{transform-origin:50% 85%;animation:thFlame 1.8s ease-in-out infinite}
+@keyframes thFlame{0%,100%{transform:scale(1) rotate(0)}30%{transform:scale(1.06,1.1) rotate(-3deg)}60%{transform:scale(.97,1.03) rotate(2deg)}}
+#toolView[data-page=heat] .th-clim.on .th-ruse{border-top-color:rgba(255,255,255,.25);color:rgba(255,255,255,.85)}
+#toolView[data-page=heat] .th-clim.on .th-ruse b{color:#fff}
+#toolView[data-page=heat] .th-clim.on .th-vbar{background:rgba(255,255,255,.25)}
+#toolView[data-page=heat] .th-clim.on .th-vbar i{background:linear-gradient(90deg,#fff,#ffe08a,#fff,#ffe08a,#fff);background-size:200% 100%;animation:thFlow 2.6s linear infinite}
+@keyframes thFlow{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){#toolView[data-page=heat] .th-clim.on::before,#toolView[data-page=heat] .th-clim.on>.cg-disc svg,#toolView[data-page=heat] .th-clim.on .th-vbar i{animation:none}}
+#toolView[data-page=heat] .th-clim.on .th-ruse svg{color:#fff}
+/* ---------- Varme on a tall portrait screen (the kiosk, 1.62.0): the whole page on one screen – less air, never less content
+   (user 2026-11-16 "på min verticale skærm … der er meget luft"): tighter sections, the usage rows two across, the heat
+   pumps side by side, lower hour charts ---------- */
+@media (orientation:portrait) and (min-width:900px) and (min-height:1400px){
+  #toolView[data-page=heat]{--sec-gap:16px}
+  #toolView[data-page=heat] .cg-sec-h{margin-bottom:6px}
+  #toolView[data-page=heat] .th-heat>.cg-sec{margin-top:12px}
+  #toolView[data-page=heat] .th-pumps .th-prow.th-auto{padding:0}
+  #toolView[data-page=heat] .th-clim{row-gap:6px}
+  #toolView[data-page=heat] .th-ruse{margin-top:2px;padding-top:6px}
+  #toolView[data-page=heat] .th-hbars{height:78px}
+  #toolView[data-page=heat] .th-hchart{padding:10px 12px 8px}
+  #toolView[data-page=heat] .th-hhead{margin-bottom:6px}
+  #toolView[data-page=heat] .th-use>.cg-plate.rows{display:grid;grid-template-columns:1fr 1fr}
+  #toolView[data-page=heat] .th-use>.cg-plate.rows>.th-urow:nth-child(2){border-top:0}
+  #toolView[data-page=heat] .th-use>.cg-plate.rows>.th-urow:nth-child(even){border-left:1px solid var(--line)}
+  #toolView[data-page=heat] .th-urow{padding:9px 14px}
+  #toolView[data-page=heat] .th-pumps>.cg-plate.rows{display:grid;grid-template-columns:repeat(3,1fr);column-gap:16px}
+  #toolView[data-page=heat] .th-pumps>.cg-plate.rows>.th-auto{grid-column:1/-1}
+  #toolView[data-page=heat] .th-pumps .th-prow{padding:10px 0;border-top:0}
+  #toolView[data-page=heat] .th-pumps .th-prow:not(.th-auto){flex-direction:column;align-items:stretch;gap:8px;min-width:0}
+  #toolView[data-page=heat] .th-pumps .th-prow:not(.th-auto)>.th-pl{flex:none}
+  #toolView[data-page=heat] .th-pumps .th-prow:not(.th-auto)>.th-pc{flex-wrap:wrap;justify-content:space-between;row-gap:8px;gap:8px}
+  #toolView[data-page=heat] .th-pumps .th-prow:not(.th-auto) .th-pc>.th-seg{flex:1 1 100%;display:flex}
+  #toolView[data-page=heat] .th-pumps .th-prow:not(.th-auto) .th-pc>.th-seg>button{flex:1 1 0}
+  #toolView[data-page=heat] .th-pumps .th-prow:not(.th-auto) .th-pc .th-tog{margin-left:auto}
+  /* name on top; mode and the "billigste kilde" switch side by side under it (a running pump's target below them) */
+  #toolView[data-page=heat] .th-pumps .th-prow:not(.th-auto){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px}
+  #toolView[data-page=heat] .th-pumps .th-prow:not(.th-auto)>.th-pl{grid-column:1/-1}
+  #toolView[data-page=heat] .th-pumps .th-prow:not(.th-auto)>.th-pc{display:contents}
+  #toolView[data-page=heat] .th-pumps .th-prow:not(.th-auto) .th-pc>.th-seg{grid-column:1}
+  #toolView[data-page=heat] .th-pumps .th-prow:not(.th-auto) .th-pc>.th-step{grid-column:1/-1;grid-row:3}
+  #toolView[data-page=heat] .th-pumps .th-prow:not(.th-auto) .th-pc .th-tog{grid-column:2;grid-row:2;margin:0}
+  #toolView[data-page=heat] .th-pumps .th-prow:not(.th-auto) .th-pc .th-tog>span:not(:last-child){font-size:var(--fs-small)}
+  #toolView[data-page=heat] .th-foot{display:none}
+  .page:has(>#toolView[data-page=heat]),.page:has(#toolView[data-page=heat]){padding-bottom:20px}
+  .page:has(#toolView[data-page=heat]) #foot{margin-top:14px}
+  #toolView[data-page=heat] .th-hbars{height:62px}
+  #toolView[data-page=heat] .th-cgrid{row-gap:10px}
+  #toolView[data-page=heat] .th-vcard{padding-block:14px}
+  /* the ventilation card: picture | controls on top, all the figures five across under them */
+  #toolView[data-page=heat] .th-vgrid{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);grid-template-areas:"a a" "p c" "f f";column-gap:24px;row-gap:12px}
+  #toolView[data-page=heat] .th-vleft{display:contents}
+  #toolView[data-page=heat] .th-vpic{grid-area:p;align-self:center}
+  #toolView[data-page=heat] .th-vfigs{grid-area:f}
+  #toolView[data-page=heat] .th-vleft .th-vfig{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+  #toolView[data-page=heat] .th-vleft .th-vfig>*{grid-column:auto!important}
+  #toolView[data-page=heat] .th-vctl{grid-area:c;padding-left:22px}
+  #toolView[data-page=heat] .th-vctl>*{flex:none}
+  #toolView[data-page=heat] .th-vctl .th-vrow{padding-block:7px}
+  #toolView[data-page=heat] .th-vctl .th-vrow{padding-block:5px}
+  #toolView[data-page=heat] .th-vf{padding:7px 10px 8px;gap:1px}
+  #toolView[data-page=heat] .th-vf b{font-size:calc(var(--fs-fig-s) - 3px)}
+  #toolView[data-page=heat] .th-vf span{font-size:12px;line-height:1.25}
+  /* Forbrug: the two hour charts stacked at the left, the usage rows at the right */
+  #toolView[data-page=heat] .th-use{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);grid-template-areas:"h h" "g r";column-gap:12px}
+  #toolView[data-page=heat] .th-use>.cg-sec-h{grid-area:h}
+  #toolView[data-page=heat] .th-use>.th-hcharts{grid-area:g;grid-template-columns:1fr;margin:0;gap:10px}
+  #toolView[data-page=heat] .th-use>.cg-plate.rows{grid-area:r;display:block}
+  #toolView[data-page=heat] .th-use>.cg-plate.rows>.th-urow{border-left:0!important;padding:7px 12px}
+  #toolView[data-page=heat] .th-use>.cg-plate.rows>.th-urow+.th-urow{border-top:1px solid var(--line)}
+  #toolView[data-page=heat] .th-hbars{height:52px}
+  /* the page head: the title and the line with the house mode share one row */
+  #toolView[data-page=heat]{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:28px;align-items:end}
+  #toolView[data-page=heat]>:not(.cg-head):not(.cg-headbar){grid-column:1/-1}
+  #toolView[data-page=heat]>.cg-headbar{margin-top:0}
+  #toolView[data-page=heat] .th-heat>.cg-sec:first-child{margin-top:10px}
+  #toolView[data-page=heat] .th-hchart{padding:8px 12px 6px}
+  #toolView[data-page=heat] .th-hhead{margin-bottom:4px}
+  /* the room tile: the valve bar on the usage line, at its right */
+  #toolView[data-page=heat] .th-ruse{flex-wrap:nowrap}
+  #toolView[data-page=heat] .th-ruse>.th-vwrap{flex:0 0 19%}
+  #toolView[data-page=heat] .th-ruse{font-size:12px;gap:5px}
+  #toolView[data-page=heat] .th-ruse>span:not(.th-vwrap){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+  #toolView[data-page=heat] .th-vctl .th-vrow{padding-block:3px}
+  #toolView[data-page=heat] .th-vgrid{row-gap:8px}
+}
+/* the pump's own figures under its controls (1.62.1) */
+#toolView[data-page=heat] .th-prow>.th-puse{flex:1 1 100%;margin-top:0;grid-column:1/-1}

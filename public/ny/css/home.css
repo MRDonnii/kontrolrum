@@ -1,0 +1,386 @@
+/* Kontrolrum "ny" · home.css – AREA: Overblik ("Hjem"), SPEC D14 (Apple Home style) + D15 (layout discipline). Owner: the home
+   engineer (Claude AI, 2026-11-11). Loaded after base.css and shell.css. LAYOUT ONLY: the materials and the layout primitives are
+   base.css's (.cg-tile .cg-tiles .cg-pair .cg-stats .cg-banner .cg-cams/.cg-cam .cg-apps .cg-sec-h .cg-quiet).
+
+   ONE column of sections on the full canvas, the same order at every size:
+     header · status chips · Kræver opmærksomhed · Kameraer · Scener | Sikkerhed · Rum · I dag (agenda | Vejr, Bil) · Server · Favoritter
+   Every tile set is a .cg-tiles (rows fill, no hole at a row end); pairs are .cg-pair (equal height); nothing is drawn without data. */
+
+/* ---------- "a · b · c" lines that may wrap – ONE pattern for every area file (home, services, tools, overlays, weather) ----------
+   <span class="dots"><span>a</span><span>b</span></span>: each part stays whole (nowrap), its dot belongs to the part after it,
+   and the part that opens a line has its dot clipped: the line box starts one dot slot to the left and clip-path cuts that
+   slot off again (clip-path does not change the layout). So no dot hangs at a line end ("46 oppe ·") or opens the next line
+   ("· 3,01 kl. 18.00"). Not for centred text (the first part of a centred line is not at the left edge). */
+.dots{display:flex;flex-wrap:wrap;align-items:baseline;min-width:0;margin-left:-.9em;clip-path:inset(-.5em -.5em -.5em .9em)}
+.dots>*{min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dots>*::before{content:'·';display:inline-block;width:.9em;text-align:center;font-weight:400;opacity:.55}   /* the line's own ink, quieter (white on the sky) */
+
+#homeView{display:flex;flex-direction:column;width:100%;padding:24px 0 8px}
+#homeView :where(.cg-say,#familyStrip,#nowStrip,#favMeta,.hero-dots,#heroCam2){display:none!important}
+#homeView>[hidden],#homeView [hidden]{display:none!important}
+#homeView>.cg-sec{margin-top:var(--sec-gap)}
+/* a section's heading sits close to its own tiles, the section gap above it (iOS): the head is as tall as its title – the
+   "more" link keeps its 44 px hit area by overhanging it (negative block margins) instead of making the head 44 px tall,
+   which left ~20 px under a lone title and put "Sikkerhed" as near the scenes above it as its own locks below */
+#homeView .cg-sec-h{min-height:0}
+#homeView .cg-sec-h>.cg-more{margin-block:calc((var(--fs-h2) * 1.15 - var(--tap)) / 2)}
+#homeView .cg-sec-h.h-sw-h{margin-bottom:12px}
+
+/* ---------- 1 · header: date, the house name | time + weather now ---------- */
+#homeView .h-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 24px;flex-wrap:wrap}
+#homeView .h-head-main{min-width:0}
+#homeView .h-date{margin:0;font:600 var(--fs-small)/1.2 var(--sans);color:var(--tx-2);letter-spacing:.01em}
+#homeView .h-title{margin:4px 0 0;font:700 var(--fs-h1)/1.05 var(--sans);letter-spacing:-.025em;color:var(--tx)}
+#homeView .h-now{display:inline-flex;align-items:center;gap:10px;min-height:var(--tap);padding:0 2px;background:none;border:0;color:var(--tx-2);
+  font:500 calc(var(--fs-body) + 1px)/1 var(--sans);font-variant-numeric:tabular-nums;cursor:pointer}
+#homeView .h-now:hover{color:var(--tx)}
+#homeView .h-now .clock{display:inline;font:inherit;color:inherit;letter-spacing:0}
+#homeView .h-now-wx{display:inline-flex;align-items:center;gap:6px}
+#homeView .h-now-wx:not(:empty)::before{content:'';width:1px;height:16px;margin-right:4px;background:var(--line-2)}
+#homeView .h-wx-ic{width:22px;height:22px;stroke-width:1.6;color:var(--tx-2)}
+#homeView .h-now-wx b{font-weight:600;color:var(--tx)}
+
+/* ---------- 2 · status chips: one row that fills the canvas (the chips share the row's width) ---------- */
+#homeView #heroSummary{margin-top:18px}
+#homeView #heroSummary>.cg-stat{flex:1 1 auto}
+
+/* ---------- 3 · Kræver opmærksomhed: a quiet heading + compact two-line banners, two across where there is room ---------- */
+#homeView #alerts{display:block;margin:20px 0 0;padding:0;background:none;border:0;box-shadow:none}
+#homeView #alerts::before{content:none}
+#homeView .h-al-h{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:28px;margin-bottom:6px;
+  font:600 max(13px,var(--fs-label))/1.2 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--tx-3)}
+#homeView .h-al-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(340px,34%)),1fr));gap:var(--gap-tile)}   /* two across at most */
+#homeView .h-al-g.h-odd>:first-child{grid-column:1/-1}
+#homeView .h-al-g>.cg-banner{margin:0;min-height:var(--tile-h);padding:var(--tile-py) var(--tile-py) var(--tile-py) var(--tile-px);gap:var(--tile-gap)}
+#homeView .h-al-g>.cg-banner>.cg-disc{width:var(--disc);height:var(--disc);font-size:calc(var(--disc) * .52)}
+#homeView .h-more-al{display:inline-flex;align-items:center;gap:2px;min-height:var(--tap);padding:0 2px;background:none;border:0;
+  font:500 var(--fs-small)/1 var(--sans);letter-spacing:0;text-transform:none;color:var(--tx-2);cursor:pointer}
+#homeView .h-more-al svg{width:1.25em;height:1.25em;margin-right:-5px}
+#homeView .h-more-al:hover{color:var(--tx)}
+#homeView .h-more-al.open svg{transform:rotate(-90deg)}      /* "Vis færre" points up, to where the list folds back */
+
+/* ---------- 4 · Kameraer: ALWAYS a full block. data-n = the stills with a picture (home.js, max 5):
+   portrait canvas (3 columns): the live one 2×2 + 2 beside it, + 3 under it when there are 5 · landscape (4 columns): 2×2 + 2×2 ·
+   one still: two equal halves · none: the live one alone. A camera without a picture is never in the grid. ---------- */
+#homeView .cg-cams{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap-tile);margin:0}
+#homeView .cg-cams>#heroCam{grid-column:span 2;grid-row:span 2;margin:0;min-width:0;aspect-ratio:auto;height:100%}
+#homeView .h-stills{display:contents}
+#homeView .cam-card .hc-img{top:-8%;height:108%}          /* the camera's own date stamp is cropped away (as the stills) */
+#homeView .h-still{position:relative;display:block;min-width:0;padding:0;border:0;aspect-ratio:16/9;overflow:hidden;cursor:pointer}
+#homeView .h-still img{position:absolute;left:0;top:-9%;width:100%;height:109%;object-fit:cover;object-position:bottom}
+#homeView .cg-sec-h .h-live{color:var(--warn);font-weight:600}
+/* the live tile's own labels ("LIVE", "FAST KAMERA", the camera name) – never under 13 px (QA1 #10) */
+#homeView .cg-cams :is(.hc-label,.cg-cam-b,.cg-cam-n),#homeView .cg-cams .hc-label *{font-size:max(13px,1em)}
+#homeView .cg-cams:is([data-n="2"],[data-n="3"],[data-n="4"]) .h-still:nth-child(n+3){display:none}
+#homeView .cg-cams[data-n="1"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+#homeView .cg-cams:is([data-n="0"],[data-n="1"])>#heroCam{grid-column:auto;grid-row:auto;aspect-ratio:16/9}
+#homeView .cg-cams[data-n="0"]{grid-template-columns:minmax(0,1fr)}
+@media (min-width:1280px), (min-width:1000px) and (orientation:landscape){
+  #homeView .cg-cams:is([data-n="4"],[data-n="5"]){grid-template-columns:repeat(4,minmax(0,1fr))}
+  #homeView .cg-cams:is([data-n="4"],[data-n="5"]) .h-still:nth-child(n+5){display:none}
+  #homeView .cg-cams[data-n="4"] .h-still:nth-child(n+3){display:block}
+}
+
+/* ---------- 5 + 7 · Scener | Sikkerhed: a pair when both sets have as many rows (home.js), else one under the other ---------- */
+#homeView .h-duo.h-stack>.h-duo-s+.h-duo-s:not([hidden]){margin-top:var(--sec-gap)}
+#homeView .h-duo.cg-pair{row-gap:var(--sec-gap)}          /* a pair that stacks (narrow): two sections, the section gap between them */
+#homeView .h-duo-s{min-width:0}
+
+@container cg-tile (max-width:219.98px){#homeView .h-scene .h-at{display:none}}
+@container cg-tile (max-width:169.98px){#homeView .h-scene .h-a2{display:none}}
+
+/* ---------- 6 · Rum: compact tiles; the lamp disc is its own button over the tile's hit area (Apple Home: the icon switches,
+   the rest of the tile opens the room). Its hit area is at least 44 × 44 even where the disc is drawn 38 px (QA1 #6). ---------- */
+#homeView .h-room>.h-room-l{position:relative;z-index:2;pointer-events:auto;border:0;cursor:pointer}
+#homeView .h-room>.h-room-l::after{content:'';position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%);border-radius:50%}
+/* Rum and Server: ONE column count for the whole set (home.js even(): the count that fits AND divides – 15 rooms = 5 × 3) */
+#homeView [data-per="2"]>.cg-tiles.h-even>*{--per:2}
+#homeView [data-per="3"]>.cg-tiles.h-even>*{--per:3}
+#homeView [data-per="4"]>.cg-tiles.h-even>*{--per:4}
+#homeView [data-per="5"]>.cg-tiles.h-even>*{--per:5}
+#homeView [data-per="6"]>.cg-tiles.h-even>*{--per:6}
+#homeView .h-room-l:hover{filter:brightness(1.06)}
+#homeView .h-room small{font-variant-numeric:tabular-nums}
+
+/* ---------- 6 · Strømpris | Rum | Forbrug: one section, one page at a time (home.js drawSwitch). The tabs are the iOS segmented
+   control; a page slides in from the side it came from; a sideways swipe on touch (pan-y keeps the vertical scroll the browser's).
+   A page is one plate: the figure, its level and four facts on the left, the hours as bars on the right (stacked when narrow). ---------- */
+#homeView .h-sw{container:hsw/inline-size}
+#homeView .h-sw-h{align-items:center}
+#homeView .h-sw-pages{touch-action:pan-y pinch-zoom;transition:min-height .22s var(--ease)}
+/* The five views: one row of equal buttons, each with its own coloured icon tile (the bottom menu's look, shell.css .cg-ti) */
+#homeView .h-sw-tabs{flex:1;min-width:0;display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:8px}
+#homeView .h-sw-t{display:flex;align-items:center;justify-content:center;gap:10px;min-width:0;min-height:52px;padding:7px 10px;border:0;border-radius:16px;background:var(--tile-bg);color:var(--tx-2);font:600 14px/1.15 var(--sans);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .16s,color .16s,box-shadow .16s,transform .12s}
+#homeView .h-sw-t.on{background:color-mix(in srgb,var(--ti) 20%,var(--tile-bg));color:var(--tx);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ti) 72%,transparent)}
+#homeView .h-sw-t:active{transform:scale(.96)}
+#homeView .h-sw-t:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
+#homeView .h-sw-ic{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:10px;color:#fff;background:linear-gradient(165deg,color-mix(in srgb,var(--ti) 62%,#fff) 0%,var(--ti) 52%,color-mix(in srgb,var(--ti) 84%,#000) 100%)}
+#homeView .h-sw-ic>svg{width:62%;height:62%;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+#homeView .h-sw-ic>svg .f{fill:currentColor;stroke:none}
+#homeView .h-sw-l{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@container hsw (max-width:899.98px){
+  #homeView .h-sw-tabs{gap:6px}
+  #homeView .h-sw-t{flex-direction:column;gap:5px;min-height:74px;padding:9px 2px 8px;border-radius:15px;font-size:11.5px}
+  #homeView .h-sw-ic{width:34px;height:34px}
+}
+@container hsw (min-width:560px) and (max-width:899.98px){#homeView .h-sw-t{font-size:13px}}
+@container hsw (max-width:359.98px){#homeView .h-sw-t{padding-inline:0;font-size:10.8px;letter-spacing:-.01em}}
+@media (prefers-reduced-motion:reduce){#homeView .h-sw-t{transition:none}#homeView .h-sw-t:active{transform:none}}
+/* narrow: the four tabs share the full width; the head's "more" link goes (the dock and the pages' own taps lead there) */
+@container hsw (max-width:559.98px){
+  #homeView .h-sw-h>.cg-more{display:none}
+}
+/* Varme: two groups (Termostater, AC), each its own even tile set */
+#homeView .h-grp+.h-grp{margin-top:18px}
+#homeView .h-grp-h{margin:0 0 8px;font:600 var(--fs-small)/1.2 var(--sans);color:var(--tx-3)}
+#homeView .h-clim .h-dt{display:none}
+@container hsw (max-width:559.98px){
+  #homeView .h-clim>.cg-tile-v{display:none}
+  #homeView .h-clim .cg-disc:has(.h-dt)>svg{display:none}
+  #homeView .h-clim .h-dt{display:block;font:700 12.5px/1 var(--sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+}
+#homeView .h-sw-p.h-sw-in{animation:hSwIn .16s linear both}
+@keyframes hSwIn{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){#homeView .h-sw-p.h-sw-in{animation:none}#homeView .h-sw-pages{transition:none}}
+#homeView .h-pane{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;cursor:pointer;transition:background-color var(--t-fast)}
+#homeView .h-pane:hover{background:var(--plate-bg-h)}
+@container hsw (min-width:720px){#homeView .h-pane{grid-template-columns:minmax(250px,30%) minmax(0,1fr);gap:28px}}
+#homeView .h-pane-l{display:flex;flex-direction:column;min-width:0}
+/* the house's own price card (Home Assistant's th-electricity-price-card) fills its plate – not the two-column pane */
+#homeView .h-pane.h-pane-pc,#homeView .h-pane.h-pane-pc:hover{display:flex;padding:8px;cursor:auto;background:var(--plate-bg)}
+#homeView .h-pc{min-height:300px}
+#homeView .h-k{font:600 var(--fs-small)/1.2 var(--sans);color:var(--tx-3);font-variant-numeric:tabular-nums}
+#homeView .h-fig-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:8px}
+#homeView .h-fig{font:700 var(--fs-fig)/1.05 var(--sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#homeView .h-fig i{margin-left:5px;font:500 var(--fs-body)/1 var(--sans);font-style:normal;letter-spacing:0;color:var(--tx-2)}
+#homeView .h-lvl{display:inline-flex;align-items:center;gap:6px;font:600 var(--fs-label)/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--tx-2)}
+#homeView .h-lvl::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--tx-3)}
+#homeView .h-lvl.billig{color:var(--tint-tx)} #homeView .h-lvl.billig::before{background:var(--tint)}
+#homeView .h-lvl.dyr{color:var(--crit)} #homeView .h-lvl.dyr::before{background:var(--crit)}
+#homeView .h-lvl.plain{font:500 var(--fs-small)/1.2 var(--sans);letter-spacing:0;text-transform:none}
+#homeView .h-lvl.down::before{background:var(--good)} #homeView .h-lvl.up::before{background:var(--warn)}
+/* the facts: label left, figure right, hairlines between (an iOS grouped list without its own plate) */
+#homeView .h-facts{display:grid;margin:14px 0 0;padding:0}
+#homeView .h-facts>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-height:34px;padding:7px 0;border-top:1px solid var(--line)}
+#homeView .h-facts dt{font-size:var(--fs-small);color:var(--tx-3);white-space:nowrap}
+#homeView .h-facts dd{margin:0;font:600 var(--fs-small)/1.3 var(--sans);font-variant-numeric:tabular-nums;text-align:right}
+@container hsw (min-width:480px) and (max-width:719.98px){
+  #homeView .h-facts{grid-template-columns:1fr 1fr;column-gap:24px}
+}
+/* the bars: every hour one column; labels every 3 hours (every 6 when the columns get narrow); midnight a hairline + "I morgen" */
+#homeView .h-pane-c{display:flex;flex-direction:column;min-width:0}
+#homeView .h-cols{flex:1;display:flex;align-items:stretch;gap:2px;min-height:150px;padding:18px 0 22px;border-bottom:1px solid var(--line)}
+@container hsw (min-width:720px){#homeView .h-cols{min-height:180px}}
+#homeView .h-col{position:relative;flex:1 1 0;min-width:0;display:flex;align-items:flex-end;justify-content:center}
+#homeView .h-col>i{display:block;width:100%;max-width:22px;border-radius:3px 3px 0 0;background:var(--tx-3);opacity:.5}
+#homeView .h-col>i.past{opacity:.2}
+#homeView .h-col>i.exp{background:var(--crit);opacity:.62}
+#homeView .h-col>i.cheap{background:var(--tint);opacity:1}
+#homeView .h-col>i.cur{background:var(--tx);opacity:1}
+#homeView .h-col>u{position:absolute;bottom:-21px;left:50%;transform:translateX(-50%);font:500 var(--fs-label)/1 var(--sans);text-decoration:none;font-variant-numeric:tabular-nums;color:var(--tx-3);white-space:nowrap}
+#homeView .h-col.day{border-left:1px solid var(--line-2);margin-left:2px;padding-left:2px}
+#homeView .h-col>em{position:absolute;top:-17px;left:4px;font:600 var(--fs-label)/1 var(--sans);font-style:normal;color:var(--tx-2);white-space:nowrap}
+@container hsw (max-width:560px){#homeView .h-col>u.h3{display:none}}
+/* Forbrug: yesterday a wide ghost behind, today the bar in front (the Energi page's colours) */
+#homeView .h-use .h-col{align-items:flex-end}
+#homeView .h-use .h-col>i{position:absolute;bottom:0;left:50%;transform:translateX(-50%)}
+#homeView .h-use .h-col>i.y{width:100%;max-width:24px;background:var(--tx-3);opacity:.28}
+#homeView .h-use .h-col>i.t{width:56%;max-width:14px;background:var(--k-energy);opacity:1}
+#homeView .h-use .h-col>i.t.cur{background:var(--tx)}
+/* Varmeforbrug: the same form, the heat colour */
+#homeView .h-heatuse .h-col>i.t{background:var(--k-heat)}
+#homeView .h-heatuse .h-leg i.t{background:var(--k-heat)}
+#homeView .h-leg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:var(--fs-small);color:var(--tx-3)}
+#homeView .h-leg span{display:inline-flex;align-items:center;gap:7px}
+#homeView .h-leg i{width:10px;height:10px;border-radius:3px;background:var(--tx-3);opacity:.5}
+#homeView .h-leg i.cur{background:var(--tx);opacity:1} #homeView .h-leg i.cheap{background:var(--tint);opacity:1}
+#homeView .h-leg i.exp{background:var(--crit);opacity:.7} #homeView .h-leg i.t{background:var(--k-energy);opacity:1}
+#homeView .h-leg i.y{opacity:.3}
+
+/* ---------- 10 · Favoritter: the services' own cards (services.js X.card – info and picture) in rows that fill; home.js favPer()
+   sets --per from the count and the width (1 = the full width, 2 = halves, 4 = 2 + 2 or four across, 5 = 3 + 2 …) and
+   --fav-pos (the posters follow the card's width). The family (no service figures) keeps the app icons. ---------- */
+#homeView .h-favcards #cgApps,#homeView #cgFavs:not(.h-favcards) #favorites{display:none}
+#homeView #favorites{display:flex;flex-wrap:wrap;gap:var(--gap-tile)}
+#homeView #favorites>.card{flex:1 1 calc((100% - (var(--per,3) - 1) * var(--gap-tile)) / var(--per,3));min-width:0}
+/* the short row is the first one (home.js favPer data-first): its cards share the full width */
+#homeView #favorites[data-first="1"]>.card:nth-child(-n+1){--per:1}
+#homeView #favorites[data-first="2"]>.card:nth-child(-n+2){--per:2}
+#homeView #favorites[data-first="3"]>.card:nth-child(-n+3){--per:3}
+#homeView #favorites[data-first="4"]>.card:nth-child(-n+4){--per:4}
+
+/* ---------- 8 · I dag: the weather is weather.js's card (the sky, now, 8 hours, the days) – the engine's #weather only feeds it ---------- */
+#homeView .h-wx>#weather{display:none!important}
+#homeView .h-wxc{height:100%}
+
+/* ---------- 8 · I dag: agenda | Vejr (as many day rows as the agenda has rows – equal height), the car under both ---------- */
+#homeView .h-today-g{display:grid;gap:var(--gap) var(--masonry-gap)}
+#homeView .h-today-g>*{min-width:0}
+#homeView .h-today.h-car-row .h-car{grid-column:1/-1}
+/* who an event is for (the calendar's name, merged: "Carl, Dina") – on a phone under the title instead of beside it */
+#homeView #agenda .ag-who{display:inline-flex;font-size:max(13px,var(--fs-small))}
+/* never three tracks: two sides at most (the car's full row must not leave an empty third column) */
+#homeView .h-today-g.cg-pair{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(var(--pair-min,340px),34%)),1fr))}
+#homeView :where(#agenda,#weather,#carStrip){margin:0;width:100%;height:100%}
+#homeView .h-noag{margin:0 0 var(--gap)}
+#homeView .h-noag:last-child{margin:0}
+/* agenda: the rows share the height; the "who" never ellipses */
+#homeView #agenda{display:flex;flex-direction:column}
+#homeView #agenda .ag-rows{flex:1;display:flex;flex-direction:column}
+#homeView #agenda .ag-row{flex:1 0 auto}
+/* a title is never ellipsed: it may take two lines; where the rows are narrow (the Kiosk's half, a phone) the "who" goes under
+   the title – on one line beside it, it cut "Matematikkens dag" to "Matematikke…" (the rows measure their own width) */
+#homeView #agenda .ag-rows{container:hag/inline-size}
+#homeView #agenda .ag-title{white-space:normal;overflow-wrap:break-word;text-overflow:clip}
+@container hag (max-width:479.98px){
+  #homeView #agenda .ag-row{grid-template-columns:var(--ag-day,84px) var(--ag-time,60px) minmax(0,1fr);align-content:center;row-gap:3px;padding-block:8px}
+  #homeView #agenda .ag-who{grid-column:3;grid-row:2}
+}
+/* weather: the condition + the day's facts as the head, then the days as ruled rows (iOS Weather) – the header carries the temperature now */
+#homeView #weather{display:flex;flex-direction:column}
+#homeView #weather .wx-big,#homeView #weather .wx-temp{display:none}
+#homeView #weather .wx-now{min-height:calc(var(--fs-h3) * 1.2)}
+#homeView #weather .wx-cond{font:650 var(--fs-h3)/1.15 var(--sans);letter-spacing:-.01em;color:var(--tx)}
+#homeView #weather .wx-meta{margin-top:6px}
+#homeView #weather .wx-days{flex:1;display:flex;flex-direction:column;margin-top:10px;padding-top:0;border-top:0}
+#homeView #weather .wx-day{flex:1 0 auto;display:grid;grid-template-columns:4.2em 24px minmax(0,1fr) 2.6em 2.4em;align-items:center;justify-items:start;
+  gap:12px;min-height:var(--row-s);border-top:1px solid var(--line)}
+#homeView #weather .wx-day>b{grid-column:4}
+/* the day's range as a bar on the five days' scale (home.js sets --lo/--hi) – the row's middle carries data, iOS Weather */
+#homeView #weather .wx-day::before,#homeView #weather .wx-day::after{content:'';grid-column:3;grid-row:1;justify-self:stretch;height:5px;border-radius:3px}
+#homeView #weather .wx-day::before{background:rgba(118,118,128,.22)}
+#homeView #weather .wx-day::after{background:linear-gradient(90deg,#64D2FF,#FFD60A 55%,#FF9F0A);clip-path:inset(0 var(--hi,0%) 0 var(--lo,0%) round 3px)}
+#homeView .h-today.h-wx-across #weather .wx-day::before,#homeView .h-today.h-wx-across #weather .wx-day::after{content:none}
+#homeView #weather .wx-day>small{grid-column:5}
+#homeView #weather .wx-day span{font:600 var(--fs-small)/1 var(--sans);letter-spacing:0;text-transform:capitalize;color:var(--tx)}
+#homeView #weather .wx-day .wx-sm{margin:0}
+#homeView #weather .wx-day b{justify-self:end;font:650 var(--fs-body)/1 var(--sans);font-variant-numeric:tabular-nums}
+#homeView #weather .wx-day small{justify-self:end;font-size:var(--fs-small);color:var(--tx-3);font-variant-numeric:tabular-nums}
+#homeView .h-today[data-days="1"] #weather .wx-day:nth-child(n+2),#homeView .h-today[data-days="2"] #weather .wx-day:nth-child(n+3),
+#homeView .h-today[data-days="3"] #weather .wx-day:nth-child(n+4),#homeView .h-today[data-days="4"] #weather .wx-day:nth-child(n+5){display:none}
+/* a lone Vejr (no agenda, no car): the five days across, as the engine draws them */
+#homeView .h-today.h-wx-across #weather .wx-days{flex-direction:row;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+#homeView .h-today.h-wx-across #weather .wx-day{flex:1 1 0;grid-template-columns:none;justify-items:center;gap:5px;border:0}
+#homeView .h-today.h-wx-across #weather .wx-day b,#homeView .h-today.h-wx-across #weather .wx-day small{justify-self:center}
+/* the car: ONE compact line (home.js #cgCarLine: name · state · færdig ca. · a battery bar · %); the engine's full card opens
+   under it on a tap – without its name/battery row (the line says them) and the price stat (the Energi chip's fact) */
+#homeView .h-car:not(.open) #carStrip{display:none!important}
+#homeView .h-car.open #carStrip{margin-top:var(--gap-tile)}
+#homeView .h-car.open #carStrip .cl-stats{flex:1 1 auto;margin-left:0;justify-content:space-between;gap:12px 24px}
+#homeView #carStrip :where(.clp-line,.clp-choice span,.cl-stat[hidden],.cl-id,.cl-bat){display:none}
+#homeView #carStrip :is(.ctl-t,.ctl-tl small,.ctl-tl span){font-size:max(13px,1em)}
+#homeView .h-carline .cg-tile-t{flex:0 1 auto;display:block}
+#homeView .h-carline .cg-tile-t>small{max-width:none;margin:1px 0 0;text-align:left}
+#homeView .h-car-bar{flex:1 1 0;min-width:0;max-width:520px;height:8px;margin:0 6px 0 auto;border-radius:4px;background:rgba(118,118,128,.24);position:relative;overflow:hidden}
+#homeView .h-car-bar>i{position:absolute;inset:0 auto 0 0;width:var(--b);border-radius:inherit;background:#A8E05F}
+#homeView .h-car-bar::after{content:'';position:absolute;top:0;bottom:0;left:var(--a,-9px);width:2px;background:var(--tx-2);opacity:.7}
+#homeView .h-carline>.cg-tile-v{font-size:calc(var(--fs-tile) + 2px)}
+#homeView .h-car-chev{flex:none;display:inline-flex;color:var(--tx-3);transition:transform .2s}
+#homeView .h-car-chev svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+#homeView .h-car-chev.open{transform:rotate(90deg)}
+@container cg-tile (max-width:419.98px){#homeView .h-car-bar{display:none}}
+
+/* ---------- 2b · Spørg huset (#cgAsk): one slim pill under the chips ---------- */
+#homeView .h-ask{display:flex;align-items:center;gap:6px;margin-top:12px;padding:4px 4px 4px 14px;border:1px solid var(--line);border-radius:999px;background:var(--well);max-width:640px}
+#homeView .h-ask[hidden]{display:none}
+#homeView .h-ask:focus-within{border-color:color-mix(in srgb,#6366f1 55%,var(--line))}
+#homeView .h-ask-ic{display:inline-flex;color:#6366f1;flex:none}
+#homeView .h-ask-ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+#homeView .h-ask input{flex:1;min-width:0;border:0;background:none;outline:none;color:var(--tx);font:inherit;font-size:var(--fs-body);padding:8px 0}
+#homeView .h-ask input::placeholder{color:var(--tx-3)}
+#homeView .h-ask-btn{flex:none;display:inline-grid;place-items:center;width:36px;height:36px;border:0;border-radius:50%;background:none;color:var(--tx-2);cursor:pointer;transition:background var(--t-fast),color var(--t-fast)}
+#homeView .h-ask-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#homeView .h-ask-btn:hover{background:var(--tint);color:var(--tx)}
+#homeView .h-ask-go{background:#6366f1;color:#fff}
+#homeView .h-ask-go:hover{background:#4f46e5;color:#fff}
+#homeView .h-ask-mic.on{background:var(--crit);color:#fff;animation:hAskPulse 1.2s ease-in-out infinite}
+@keyframes hAskPulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--crit) 25%,transparent)}}
+@media (prefers-reduced-motion:reduce){#homeView .h-ask-mic.on{animation:none}}
+
+/* ---------- 10 · Favoritter ---------- */
+#homeView .cg-app{position:relative}
+#homeView .fav-empty{margin:0}
+
+/* ================= regimes (only what the primitives cannot know) ================= */
+/* Kiosk (1080) and iPad portrait: six chips do not fit one row – three across, two rows, instead of five and an orphan */
+@media (min-width:600px) and (max-width:1100px){
+  #homeView #heroSummary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+  #homeView #heroSummary>.cg-stat{width:100%}
+}
+/* PHONE: the header on two lines, chips and cameras scroll sideways with a peek (base.css) */
+@media (max-width:599px){
+  #homeView{padding-top:14px}
+  #homeView .h-head{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"date now" "title title";align-items:center;gap:0 12px}
+  #homeView .h-head-main{display:contents}
+  #homeView .h-date{grid-area:date}
+  #homeView .h-title{grid-area:title}
+  #homeView .h-now{grid-area:now;min-height:32px;font-size:var(--fs-small);gap:7px}
+  #homeView .h-wx-ic{width:19px;height:19px}
+  #homeView #heroSummary>.cg-stat{flex:none;scroll-snap-align:start}
+  #homeView #heroSummary{scroll-snap-type:x proximity}
+  #homeView #agenda .ag-rows{--ag-day:64px;--ag-time:58px}
+  #homeView .cg-cams,#homeView .cg-cams[data-n]{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;
+    margin-inline:calc(-1 * var(--gut));padding-inline:var(--gut);scroll-padding-inline:var(--gut)}
+  #homeView .cg-cams>#heroCam,#homeView .cg-cams .h-still,#homeView .cg-cams .h-still:nth-child(n){display:block;flex:0 0 84%;aspect-ratio:16/9;scroll-snap-align:start}
+}
+/* the open car card: the plan's status repeats the line's "færdig ca." – said once */
+#homeView #carStrip .clp-head>span{display:none}
+/* a side of Scener | Sikkerhed or agenda | Vejr narrower than 420 px breaks names mid-word (tiles two across at ~170 px): stack instead */
+#homeView :is(.h-duo,.h-today-g){--pair-min:420px}
+
+/* ---------- the small cameras live (home.js mountLive): the video lies over the still, cropped the same way, and fades in when it plays ---------- */
+#homeView .h-still>video.h-live-v{position:absolute;left:0;top:-9%;width:100%;height:109%;object-fit:cover;object-position:bottom;opacity:0;transition:opacity .35s;pointer-events:none}
+#homeView .h-still>video.h-live-v.on{opacity:1}
+
+/* ---------- Varme tiles: the AC unit's disc is its power switch (like a room's lamp disc); its temperature stays at the right ---------- */
+#homeView .h-clim>.h-clim-pw{position:relative;z-index:2;pointer-events:auto;border:0;cursor:pointer}
+#homeView .h-clim>.h-clim-pw::after{content:'';position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%);border-radius:50%}
+#homeView .h-clim>.h-clim-pw:hover{filter:brightness(1.06)}
+#homeView .h-clim .h-st{display:none}
+@container hsw (max-width:559.98px){#homeView .h-clim .h-st{display:inline}}
+
+/* ---------- the control sheet of one thermostat / AC unit (home.js heatPop, in the engine's #modal) ---------- */
+#modal .modal-panel:has(.h-hpop){width:min(400px,100%)}
+#modal .h-hpop{display:grid;gap:16px;padding:20px 22px 22px}
+#modal .h-hp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+#modal .h-hp-head>span{display:grid;gap:2px}
+#modal .h-hp-head small{font:600 var(--fs-label)/1 var(--sans);letter-spacing:.05em;text-transform:uppercase;color:var(--tx-3)}
+#modal .h-hp-head b{font:680 var(--fs-h2)/1.15 var(--sans);letter-spacing:-.02em}
+#modal .h-hp-now{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;color:var(--tx-2);font-size:var(--fs-small)}
+#modal .h-hp-t{font:250 46px/1 var(--sans);letter-spacing:-.04em;color:var(--tx);font-variant-numeric:tabular-nums}
+#modal .h-hp-step{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;gap:10px}
+#modal .h-hp-step>button{display:grid;place-items:center;padding:0;height:64px;border-radius:50%;border:0;background:var(--tile-bg);font:400 30px/1 var(--sans);color:var(--tx);cursor:pointer;transition:background-color var(--t-fast),transform var(--t-fast)}
+#modal .h-hp-step>button:hover:not(:disabled){background:var(--tile-bg-h)}
+#modal .h-hp-step>button:active:not(:disabled){transform:scale(.94)}
+#modal .h-hp-step>button:disabled{opacity:.4;cursor:default}
+#modal .h-hp-step>b{display:grid;justify-items:center;font:650 40px/1 var(--sans);font-variant-numeric:tabular-nums}
+#modal .h-hp-step>b i{font-style:normal;font-weight:400;color:var(--tx-3)}
+#modal .h-hp-step>b small{margin-top:4px;font:500 var(--fs-label)/1 var(--sans);color:var(--tx-3)}
+/* PHONE: 64 px steppers were the biggest buttons on the screen – 52 px (still well over the 44 px hit size), the figure follows */
+@media (max-width:599px){
+  #modal .h-hp-step{grid-template-columns:52px 1fr 52px}
+  #modal .h-hp-step>button{height:52px;font-size:26px}
+  #modal .h-hp-step>b{font-size:34px}
+}
+#modal .h-hp-modes{display:flex;width:100%}
+#modal .h-hp-modes>button{flex:1 1 0;justify-content:center;text-align:center}
+#modal .h-hp-tog{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:0 4px;border:0;border-top:1px solid var(--line);background:none;color:var(--tx);font:500 var(--fs-body)/1.2 var(--sans);text-align:left;cursor:pointer}
+#modal .h-hp-tog>i{position:relative;flex:none;width:46px;height:28px;border-radius:999px;background:var(--well);transition:background-color var(--t-fast)}
+#modal .h-hp-tog>i::after{content:'';position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform var(--t-fast) var(--ease)}
+#modal .h-hp-tog.on>i{background:var(--good)}
+#modal .h-hp-tog.on>i::after{transform:translateX(18px)}
+#modal .h-hp-more{display:inline-flex;align-items:center;justify-self:start;gap:2px;min-height:var(--tap);padding:0;border:0;background:none;color:var(--tx-2);font:500 var(--fs-small)/1 var(--sans);cursor:pointer}
+#modal .h-hp-more svg{width:1.2em;height:1.2em}
+
+/* ---------- Favoritter: poster shelves of whole posters (home.js favShelves sets --pos so k posters fill the card exactly),
+   page by page (snap), dots under them; a poster without a picture is a calm gradient with its title ---------- */
+#homeView #favorites .sv-shelf-w{margin-right:0}
+#homeView #favorites .sv-shelf{gap:12px;padding-right:0;scroll-snap-type:x mandatory;scroll-padding:0;-webkit-mask:none;mask:none}   /* whole posters: no edge fade */
+#homeView #favorites .sv-shelf>.sv-pos{scroll-snap-align:start}
+#homeView .h-shelf-dots{display:flex;justify-content:center;gap:6px;margin-top:10px}
+#homeView .h-shelf-dots>i{width:6px;height:6px;border-radius:50%;background:var(--tx-3);opacity:.35;transition:opacity var(--t-fast),width var(--t-fast)}
+#homeView .h-shelf-dots>i.on{width:16px;border-radius:3px;opacity:.9}
+#homeView #favorites .sv-pos-ph{background:linear-gradient(160deg,color-mix(in srgb,var(--tint) 22%,var(--well)),var(--well) 70%);color:var(--tx-2)}
+/* a lost live stream (1.80.1): the picture stays frozen on its last frame; after a while a quiet note, no flashing (home.js) */
+#homeView .h-still>.h-recov{position:absolute;right:12px;top:12px;z-index:2;display:inline-flex;align-items:center;min-height:22px;padding:0 9px;border-radius:999px;background:rgba(0,0,0,.42);font:600 11px/1 var(--sans);color:#fff;opacity:0;transition:opacity .6s;pointer-events:none}
+#homeView .h-still.recovering>.h-recov{opacity:.85}

@@ -1,0 +1,331 @@
+/* Kontrolrum "ny" · styring.css – AREA: Styring (1.74.0). The markup is js/styring.js: .st-root > head + one of
+   .st-a (Rum og grupper) · .st-b (Scener først) · .st-c (Kommandocentral), and the one sheet (.st-slot > .st-scrim + .st-sheet).
+   Rules from docs/styring-analyse.md: nothing on this page sticks (the app bar and the dock are the shell's), a slider is never
+   laid on a switch, one sheet at a time (modal on touch and in B/C; beside the list in A on a desktop), Kontrolrum's tokens
+   only (--gap-tile, --row, --disc, --r-tile, --plate-pad …), every pressable >= 44 px on touch. Regimes: base.css. */
+
+#toolView[data-page=styring]{--st-sp:var(--gap-tile)}
+.st-root{min-width:0}
+.st-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.st-crit-t{color:var(--crit);font-weight:600}
+.st-lit{color:var(--tx);font-weight:600}
+.st-quiet{margin:12px 0;font-size:var(--fs-small);line-height:1.4;color:var(--tx-3)}
+.st-more-l{margin:16px 0 0}
+.st-more-l .btn svg{width:15px;height:15px}
+.st-chev{display:inline-grid;place-items:center;flex:none;color:var(--tx-3)}
+.st-chev svg{width:16px;height:16px}
+
+/* ---- the head: title, the status sentence, Visning (Rum · Scener · Central) and Opdater. Scrolls with the page. ---- */
+.st-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;margin:0 0 20px}
+.st-bar .cg-lede{flex:1 1 260px;min-width:0;margin:0}
+.st-bar-acts{display:flex;align-items:center;gap:10px;margin-left:auto}
+.st-viewlink{font:550 var(--fs-small)/1 var(--sans);color:var(--tx-3);white-space:nowrap}
+.st-viewlink:hover{color:var(--tx)}
+@media (max-width:599px){
+  .st-bar{margin-bottom:16px}
+  .st-bar-acts{width:100%;margin-left:0;justify-content:space-between}
+}
+
+/* ---- error and empty states, the first load ---- */
+.st-banner{display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:12px 14px 12px 16px;border:1px solid var(--crit-line);border-radius:var(--r-plate);background:var(--crit-soft);color:var(--tx)}
+.st-banner>svg{flex:none;width:20px;height:20px;color:var(--crit)}
+.st-banner>span{flex:1;min-width:0;font-size:var(--fs-small);line-height:1.4}
+.st-banner b{margin-right:4px}
+[data-st-p=err][hidden]{display:none}
+.st-empty{display:grid;justify-items:center;gap:8px;padding:32px var(--plate-pad);text-align:center}
+.st-empty>b{font:650 var(--fs-h3)/1.25 var(--sans)}
+.st-empty>small{max-width:46ch;color:var(--tx-2)}
+.st-empty .btn{margin-top:4px}
+.st-skel-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:var(--st-sp);margin:0 0 20px}
+.st-skel i{display:block;height:72px;border-radius:var(--r-tile);background:var(--tile-bg)}
+.st-skel b{display:block;height:64px;margin:0 0 var(--st-sp);border-radius:var(--r-plate);background:var(--plate-bg)}
+.st-skel :is(i,b){animation:st-pulse 1.4s ease-in-out infinite}
+@keyframes st-pulse{50%{opacity:.55}}
+
+/* ---- the quick tiles (A: the whole house · B: Hurtigt) ---- */
+.st-quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:var(--st-sp);margin:0 0 20px}
+.st-qt{position:relative;display:flex;align-items:center;gap:12px;min-width:0;min-height:72px;padding:12px 14px;border-radius:var(--r-tile);background:var(--tile-bg);color:var(--tx);transition:background-color var(--t-fast),transform var(--t-fast) var(--ease)}
+.st-qt .cg-disc{width:var(--disc);height:var(--disc);font-size:18px}
+.st-qt-t{flex:1;min-width:0;display:grid;line-height:1.25}
+.st-qt-t b{font:600 var(--fs-tile)/1.22 var(--sans);letter-spacing:-.012em}
+.st-qt-t small{font-size:var(--fs-tile-s);color:var(--tx-2)}
+.st-qt-hit{position:absolute;inset:0;z-index:0;padding:0;border:0;border-radius:inherit;background:none;cursor:pointer}
+.st-qt>:not(.st-qt-hit){position:relative;z-index:1}
+.st-qt:has(>.st-qt-hit)>:not(.st-qt-hit){pointer-events:none}
+.st-qt:has(>.st-qt-hit:hover){background-color:var(--tile-bg-h)}
+.st-qt:has(>.st-qt-hit:active){transform:scale(.98)}
+.st-qt.cg-on:has(>.st-qt-hit:hover){background-color:var(--on-bg-h)}
+.st-qt.st-warn{--c:var(--k-alert)}
+/* the phone: two across, compact – the disc and the control on top, the words under them (the first screen is not all tiles) */
+@media (max-width:599px){
+  .st-root .st-quick{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
+  .st-qt{flex-wrap:wrap;align-items:flex-start;align-content:space-between;gap:8px;min-height:100px;padding:12px}
+  .st-qt-t{flex:1 0 100%}
+  .st-qt>:is(.st-chev,.btn,.st-ctl){position:absolute;top:6px;right:6px}
+  .st-qt>.st-chev{top:12px;right:10px}
+}
+
+/* ---- tools: search, filter, fold ---- */
+.st-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin:0 0 16px}
+.st-find{position:relative;display:block;flex:1 1 280px;min-width:0}
+.st-find>svg{position:absolute;left:13px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--tx-3);pointer-events:none}
+.st-find input{width:100%;padding-left:40px}
+.st-find-sm{margin:0 0 12px}
+.st-foldall{margin-left:auto}
+.st-foldall svg{width:15px;height:15px}
+.st-seg{max-width:100%}
+.st-selwrap select{width:auto;min-width:180px}
+
+/* ---- a ROW (A's rooms, C's panel, every list in a sheet): disc · name and state · its control. One control per row. ---- */
+.st-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:12px;min-height:var(--row);padding:6px 0}
+.st-row>.cg-disc{width:var(--disc);height:var(--disc);font-size:18px}
+.st-row-t{position:relative;display:flex;flex-direction:column;justify-content:center;min-width:0;min-height:44px;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
+button.st-row-t{padding-right:24px;cursor:pointer;border-radius:10px}
+button.st-row-t:hover b{text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px}
+.st-row-t>.st-chev{position:absolute;right:0;top:50%;transform:translateY(-50%)}
+.st-row-t b{font:600 var(--fs-tile)/1.25 var(--sans);letter-spacing:-.01em;overflow-wrap:anywhere}
+.st-row-t small{font-size:var(--fs-tile-s);line-height:1.3;color:var(--tx-2)}
+.st-row.is-dead>.cg-disc,.st-row.is-dead .st-row-t{opacity:.55}
+.st-row.is-warn small,.st-row.is-fail small{color:var(--crit);font-weight:600}
+.st-row.is-busy small{color:var(--tint-tx)}
+.st-row.is-group>.cg-disc svg{width:16px;height:16px}
+.st-row.is-group.is-on>.cg-disc{background:var(--disc-bg);color:var(--k-light);box-shadow:inset 0 0 0 1.5px var(--k-light)}
+.st-ctl{display:flex;align-items:center;gap:6px;justify-self:end;min-width:0}
+.st-acts{display:flex;align-items:center;gap:6px}
+.st-acts .btn svg{width:15px;height:15px}
+.st-lockbtn{min-width:84px}
+.st-lockbtn.st-crit{background:var(--crit);color:#fff}
+
+/* the switch: a 52 × 44 button with the iOS switch drawn inside (base.css .sw) */
+.st-sw{position:relative;flex:none;width:52px;height:44px;margin:0;padding:0;border:0;border-radius:14px;background:none;cursor:pointer}
+.st-sw::before{content:'';position:absolute;left:5px;top:9px;width:42px;height:26px;border-radius:999px;background:var(--line-2);transition:background-color var(--t)}
+.st-sw::after{content:'';position:absolute;left:7px;top:11px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.28);transition:transform var(--t) var(--ease)}
+.st-sw.on::before{background:var(--tint)}
+.st-sw.on::after{transform:translateX(16px)}
+.st-sw:disabled{opacity:.4;cursor:default}
+.st-sw:focus-visible{outline-offset:-2px}
+/* round icon buttons (▲ ■ ▼, − +, power) */
+.st-ic{display:inline-grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:var(--ctl-bg);color:var(--tx);font:600 18px/1 var(--sans);cursor:pointer;transition:background-color var(--t-fast),transform var(--t-fast) var(--ease)}
+.st-ic svg{width:17px;height:17px}
+.st-ic:hover:not(:disabled){background:var(--ctl-bg-h)}
+.st-ic:active:not(:disabled){transform:scale(.93)}
+.st-ic:disabled{opacity:.4;cursor:default}
+.st-step{display:inline-flex;align-items:center;gap:6px}
+.st-step b{min-width:56px;text-align:center;font:650 var(--fs-tile)/1 var(--sans);font-variant-numeric:tabular-nums}
+.st-spin{display:block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:st-spin .8s linear infinite}
+@keyframes st-spin{to{transform:rotate(360deg)}}
+.st-all{display:inline-flex;align-items:center;gap:2px}
+.st-all-l{font-size:var(--fs-small);color:var(--tx-2);white-space:nowrap}
+@media (max-width:999px), (max-width:1279px) and (orientation:landscape), (max-width:1279px) and (hover:none), (max-width:1279px) and (any-pointer:coarse){
+  .st-ic{width:44px;height:44px}
+  .st-row{min-height:60px}
+}
+
+/* ---- blocks (a sheet, C's panel): a small caps title + a grouped list ---- */
+.st-blk{margin:18px 0 0}
+.st-blk:first-child{margin-top:8px}
+.st-h3{display:flex;align-items:baseline;gap:8px;margin:0 0 8px;font:650 var(--fs-label)/1.2 var(--sans);letter-spacing:.035em;text-transform:uppercase;color:var(--tx-3)}
+.st-h3 small{font-size:inherit;font-weight:500}
+.st-list{padding:0 16px}
+.st-lbl{margin:12px 0 8px;font:600 var(--fs-label)/1.2 var(--sans);letter-spacing:.035em;text-transform:uppercase;color:var(--tx-3)}
+.st-chips{display:flex;flex-wrap:wrap;gap:8px}
+.st-chips[hidden],.st-lbl[hidden],.st-none[hidden]{display:none}
+.st-sc svg{width:14px;height:14px;color:var(--k-heat)}
+.st-sc.is-busy{opacity:.6}
+.st-none{margin:10px 0 0;font-size:var(--fs-small);color:var(--tx-3)}
+.st-field{margin:16px 0 0;padding:14px 16px;border:1px solid var(--plate-line);border-radius:var(--r-plate);background:var(--plate-bg)}
+.st-field-in{margin:0;padding:4px 0 12px;border:0;background:none}
+.st-field-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.st-field-h b{font:600 var(--fs-tile)/1.3 var(--sans)}
+.st-pct{font:650 var(--fs-tile)/1 var(--sans);font-variant-numeric:tabular-nums;white-space:nowrap}
+.st-presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.st-swatches{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.st-swatch{width:44px;height:44px;padding:0;border:2px solid var(--plate-line);border-radius:50%;background:hsl(var(--h) var(--s) 55%);cursor:pointer;transition:transform var(--t-fast) var(--ease)}
+.st-swatch:active:not(:disabled){transform:scale(.92)}
+.st-swatch:disabled{opacity:.4;cursor:default}
+.st-ct{--fill:transparent;--rest:transparent}
+.st-ct::-webkit-slider-runnable-track{background:linear-gradient(to right,#ffb257,#fff1de 50%,#cfe2ff)!important}
+.st-ct::-moz-range-track{background:linear-gradient(to right,#ffb257,#fff1de 50%,#cfe2ff)}
+.st-clear{display:flex;align-items:center;gap:12px;margin:8px 0 0;padding:16px;border-radius:var(--r-plate);background:var(--plate-bg)}
+.st-clear span:last-child{display:grid}
+.st-clear small{color:var(--tx-2)}
+.st-vrow{grid-template-columns:auto minmax(100px,1fr) auto}
+.st-vrow .st-seg{justify-self:end}
+@media (max-width:599px){
+  .st-vrow{grid-template-columns:auto minmax(0,1fr)}
+  .st-vrow .st-seg{grid-column:1/-1;justify-self:start;margin:0 0 8px}
+}
+
+/* =========================================== A · Rum og grupper =========================================== */
+.st-rooms{display:grid;gap:var(--st-sp)}
+.st-room{padding:0 var(--plate-pad)}
+.st-room[hidden]{display:none}
+.st-rh{display:flex;align-items:center;gap:8px 12px;min-height:64px}
+.st-rh-t{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:56px;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:12px}
+.st-rh-t:disabled{cursor:default}
+.st-rh-t>span{min-width:0}
+.st-rh-t>span>b{display:block;font:680 var(--fs-h3)/1.2 var(--sans);letter-spacing:-.015em}
+.st-rh-t small{display:block;margin-top:2px;font-size:var(--fs-small);color:var(--tx-3)}
+.st-fold{display:inline-grid;place-items:center;flex:none;width:20px;color:var(--tx-3)}
+.st-fold svg{width:18px;height:18px;transition:transform var(--t) var(--ease)}
+[aria-expanded=true] .st-fold svg{transform:rotate(90deg)}
+.st-rh-t:disabled .st-fold{visibility:hidden}
+.st-rh-acts{display:flex;align-items:center;gap:8px;flex:none}
+.st-scbtn svg{width:15px;height:15px}
+.st-scbtn small{font-weight:500;color:var(--tx-3)}
+.st-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));column-gap:28px;padding:0 0 8px}
+.st-rows>.st-row{border-top:1px solid var(--line)}
+.st-rows>.st-row[hidden]{display:none}
+.st-rooms.is-q .st-rows[hidden]{display:grid}
+.st-qsc{grid-column:1/-1;padding:4px 0 12px}
+@media (max-width:599px){
+  .st-room{padding:0 14px}
+  .st-rh{flex-wrap:wrap;gap:0 8px}
+  .st-scbtn>span{display:none}
+  .st-all-l{display:none}
+  .st-foldall{margin-left:0}
+}
+/* the desktop: the sheet stands BESIDE the list (the list gets narrower – nothing lies on top of it) */
+@media (min-width:1280px){
+  .st-a{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start}
+  .st-a:has(>.st-slot>.st-sheet){grid-template-columns:minmax(0,1fr) minmax(360px,420px)}
+  .st-a>.st-slot{display:contents}
+  .st-a .st-sheet{position:sticky;top:calc(var(--bar-h) + 16px);max-height:calc(100dvh - var(--bar-h) - 32px);background:var(--plate-bg);-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid var(--plate-line);box-shadow:var(--plate-shadow)}
+  .st-a .st-sheet.st-enter{animation:st-fade var(--t) var(--ease)}
+}
+
+/* =========================================== B · Scener først =========================================== */
+.st-h2{margin:0 0 12px;font:680 var(--fs-h2)/1.2 var(--sans);letter-spacing:-.02em}
+.st-bquick{grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))}
+.st-bwrap{container:stb / inline-size}
+.st-bgrid{--cols:2;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-flow:row dense;gap:24px var(--st-sp);align-items:start}
+.st-broom{grid-column:1/-1;display:grid;grid-template-columns:subgrid;row-gap:var(--st-sp);align-content:start}
+.st-broom.n1{grid-column:span 1}
+@container stb (min-width:520px){.st-bgrid{--cols:3}.st-broom.n2{grid-column:span 2}}
+@container stb (min-width:700px){.st-bgrid{--cols:4}.st-broom.n3{grid-column:span 3}}
+@container stb (min-width:900px){.st-bgrid{--cols:5}.st-broom.n4{grid-column:span 4}}
+@container stb (min-width:1080px){.st-bgrid{--cols:6}.st-broom.n5{grid-column:span 5}}
+@supports not (grid-template-columns:subgrid){.st-broom{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
+.st-broom-h{grid-column:1/-1;display:flex;align-items:center;gap:8px;min-width:0;min-height:40px}
+.st-broom-h h3{margin:0;font:650 var(--fs-h3)/1.2 var(--sans);letter-spacing:-.012em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-broom-h>small{flex:none;font-size:var(--fs-small);color:var(--tx-3)}
+.st-scic{display:inline-flex;align-items:center;margin-left:auto;gap:4px;width:auto;min-width:44px;height:max(36px,var(--tap));padding:0 10px;border-radius:999px;font-size:var(--fs-small)}
+.st-scic svg{width:15px;height:15px;color:var(--k-heat)}
+.st-scic small{color:var(--tx-2)}
+.st-tile{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-width:0;min-height:104px;padding:12px 14px;border-radius:var(--r-tile);background:var(--tile-bg);color:var(--tx);overflow:hidden;transition:background-color var(--t-fast),transform var(--t-fast) var(--ease)}
+.st-tile-hit{position:absolute;inset:0;z-index:0;padding:0;border:0;border-radius:inherit;background:none;cursor:pointer}
+.st-tile-hit:disabled{cursor:default}
+.st-tile-hit:focus-visible{outline-offset:-3px;border-radius:inherit}
+.st-tile>:not(.st-tile-hit){position:relative;z-index:1;pointer-events:none}
+.st-tile:has(>.st-tile-hit:enabled:hover){background-color:var(--tile-bg-h)}
+.st-tile.cg-on:has(>.st-tile-hit:enabled:hover){background-color:var(--on-bg-h)}
+.st-tile:has(>.st-tile-hit:enabled:active){transform:scale(.97)}
+.st-tile .cg-disc{width:var(--disc);height:var(--disc);font-size:18px}
+.st-tile-t{display:grid;min-width:0}
+.st-tile-t b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;font:600 var(--fs-tile)/1.22 var(--sans);letter-spacing:-.012em;overflow-wrap:anywhere}
+.st-tile-t small{font-size:var(--fs-tile-s);line-height:1.3;color:var(--tx-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-tile.is-dead{opacity:.5}
+.st-tile.is-warn .st-tile-t small,.st-tile.is-fail .st-tile-t small{color:var(--crit);font-weight:600}
+.st-tile.is-busy .st-tile-t small{color:var(--tint-tx)}
+.st-tile>.st-more{position:absolute;top:4px;right:4px;z-index:2;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--tx-3);pointer-events:auto;cursor:pointer}
+.st-tile>.st-more:hover{background:var(--ctl-bg)}
+.st-tile>.st-more svg{width:20px;height:20px}
+.st-lockmark{position:absolute!important;top:14px;right:14px;color:var(--tx-3)}
+.st-lockmark svg{width:14px;height:14px}
+.st-tbar{position:absolute!important;left:0;right:0;bottom:0;height:4px;background:linear-gradient(to right,var(--c) calc(var(--dim) * 1%),transparent 0)}
+.st-bapps{margin:28px 0 0}
+.st-foldbtn{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;margin:0 0 var(--st-sp);padding:10px 16px;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+.st-foldbtn .st-fold{margin-left:auto}
+.st-foldbtn .cg-disc{width:var(--disc);height:var(--disc);font-size:18px}
+
+/* =========================================== C · Kommandocentral =========================================== */
+.st-c{display:grid;grid-template-columns:minmax(240px,300px) minmax(0,1fr);gap:20px;align-items:start}
+.st-c>.st-slot{display:contents}
+.st-cnav{padding:8px}
+.st-cnav .st-lbl{margin:12px 10px 6px}
+.st-cnav .st-lbl:first-child{margin-top:6px}
+.st-cgrp{display:grid;gap:2px}
+.st-ci{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:0;padding:4px 10px 4px 6px;border:0;border-radius:12px;background:none;color:var(--tx);font:540 var(--fs-body)/1.2 var(--sans);text-align:left;cursor:pointer;transition:background-color var(--t-fast)}
+.st-ci:hover:not(.on){background:var(--ctl-bg)}
+.st-ci .cg-disc{width:28px;height:28px;font-size:15px}
+.st-ci-l{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-ci.on{--tx:var(--on-ink);--tx-3:var(--on-ink-3);background:var(--on-bg);color:var(--on-ink);font-weight:620;box-shadow:var(--on-shadow)}
+.st-ci .st-chev{display:none}
+.st-cpanel{min-width:0}
+.st-cback{display:none}
+.st-chead{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin:0 0 4px}
+.st-chead h2{margin:0;font:720 calc(var(--fs-h1) - 6px)/1.1 var(--sans);letter-spacing:-.022em}
+.st-chead h2:focus{outline:none}
+.st-chead small{display:block;margin-top:4px;font-size:var(--fs-small);color:var(--tx-2)}
+.st-chead-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-left:auto}
+.st-chead-acts .btn svg{width:15px;height:15px}
+.st-cpanel .st-scenes{margin-top:18px}
+/* C's dimmers: the brightness is its OWN field between the name and the switch – two controls side by side */
+.st-row.has-slide{grid-template-columns:auto minmax(110px,1fr) minmax(140px,1.3fr) auto}
+.st-slide{display:flex;align-items:center;gap:10px;min-width:0}
+.st-slide input{flex:1;min-width:0}
+.st-slide .st-pct{min-width:44px;text-align:right;font-size:var(--fs-small);color:var(--tx-2)}
+@media (max-width:999px){ .st-c{grid-template-columns:minmax(200px,240px) minmax(0,1fr);gap:14px} }
+/* the phone: a drill-down – the list is the first screen, a choice slides in as the second with "‹ Styring" */
+@media (max-width:599px){
+  .st-c{grid-template-columns:minmax(0,1fr)}
+  .st-c:not(.is-drill) .st-cpanel{display:none}
+  .st-c.is-drill .st-cnav{display:none}
+  .st-c.is-drill .st-cpanel{animation:st-in-r var(--t) var(--ease)}
+  .st-ci{min-height:48px}
+  .st-ci .st-chev{display:inline-grid}
+  .st-cback{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:0 0 8px -6px;padding:0 10px 0 4px;border:0;border-radius:999px;background:none;color:var(--tint-tx);font:600 var(--fs-body)/1 var(--sans);cursor:pointer}
+  .st-cback svg{width:20px;height:20px}
+  .st-row.has-slide{grid-template-columns:auto minmax(0,1fr) auto}
+  .st-row.has-slide .st-slide{grid-column:1/-1;grid-row:2;padding:0 0 6px calc(var(--disc) + 12px)}
+}
+
+/* =========================================== the one sheet =========================================== */
+.st-scrim{position:fixed;inset:0;z-index:55;background:var(--scrim);animation:st-fade var(--t) var(--ease)}
+.st-sheet{display:flex;flex-direction:column;min-height:0;overflow:hidden;background:var(--sheet-bg);-webkit-backdrop-filter:var(--sheet-blur);backdrop-filter:var(--sheet-blur);border-radius:var(--r-sheet);box-shadow:var(--shadow-float);color:var(--tx)}
+.st-sheet:focus{outline:none}
+.st-sh-top{position:relative;display:flex;align-items:center;gap:12px;padding:16px 14px 12px 20px;border-bottom:1px solid var(--line)}
+.st-grab{display:none}
+.st-sh-id{flex:1;min-width:0;display:flex;align-items:center;gap:12px}
+.st-sh-id .cg-disc{width:var(--disc);height:var(--disc);font-size:18px}
+.st-sh-id>span:last-child{min-width:0}
+.st-sh-id h2{margin:0;font:700 var(--fs-h2)/1.15 var(--sans);letter-spacing:-.02em;overflow-wrap:anywhere}
+.st-sh-id small{display:block;margin-top:2px;font-size:var(--fs-small);color:var(--tx-2)}
+.st-close svg{width:18px;height:18px}
+.st-sh-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:4px 20px 20px}
+.st-sh-body .st-main{margin:8px 0 0;padding:6px 16px;border:1px solid var(--plate-line);border-radius:var(--r-plate);background:var(--plate-bg)}
+/* modal: B and C everywhere, A on touch – a dialog in the middle with a mouse, a sheet from below on touch */
+.is-modal .st-sheet{position:fixed;z-index:56;left:50%;top:50%;width:min(560px,calc(100vw - 48px));max-height:min(86dvh,900px);transform:translate(-50%,-50%)}
+.is-modal .st-sheet.st-enter{animation:st-pop var(--t) var(--ease)}
+@media (max-width:1279px){
+  .is-modal .st-sheet{top:auto;bottom:0;width:min(640px,100vw);max-height:calc(100dvh - env(safe-area-inset-top,0px) - 24px);transform:translateX(-50%);border-radius:var(--r-sheet) var(--r-sheet) 0 0;padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
+  .is-modal .st-sheet.st-enter{animation:st-up var(--t-slow) var(--ease)}
+  .is-modal .st-sh-body{padding-bottom:max(20px,calc(env(safe-area-inset-bottom,0px) + 12px))}
+  .st-grab{display:block;position:absolute;top:6px;left:50%;width:36px;height:5px;border-radius:3px;background:var(--line-2);transform:translateX(-50%)}
+  .st-sh-top{padding-top:20px}
+}
+html.st-lock{overflow:hidden}
+@keyframes st-fade{from{opacity:0}}
+@keyframes st-pop{from{opacity:0;transform:translate(-50%,-48%) scale(.97)}}
+@keyframes st-up{from{transform:translate(-50%,100%)}}
+@keyframes st-in-r{from{opacity:0;transform:translateX(24px)}}
+
+/* the confirmation (a <dialog>, on top of everything – also of a sheet) */
+.st-ask{width:min(420px,calc(100vw - 32px));max-width:none;margin:auto;padding:24px;border:0;border-radius:var(--r-sheet);background:var(--bg-2);color:var(--tx);box-shadow:var(--shadow-float)}
+.st-ask::backdrop{background:var(--scrim)}
+.st-ask[open]{animation:st-fade var(--t) var(--ease)}
+.st-ask-t{margin:0 0 20px;font:600 var(--fs-h3)/1.4 var(--sans);text-wrap:pretty}
+.st-ask-b{display:flex;justify-content:flex-end;gap:10px}
+.st-ask .btn{min-height:44px;padding:0 20px}
+.st-ask .btn.primary.st-danger{background:var(--crit);color:#fff}
+
+/* Indstillinger → Min konto: the same choice */
+.st-pref{margin-top:20px}
+.st-pref .cg-seg{justify-self:start}
+
+@media (prefers-reduced-motion:reduce){
+  .st-sheet.st-enter,.st-scrim,.st-ask[open],.st-c.is-drill .st-cpanel,.st-skel :is(i,b){animation:none!important}
+  .st-spin{animation:none;border-right-color:currentColor;opacity:.55}
+  .st-sw::before,.st-sw::after,.st-fold svg,.st-qt,.st-tile,.st-ic{transition:none}
+}
+.st-sheet .st-all-l{display:none}

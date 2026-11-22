@@ -1,0 +1,484 @@
+/* Kontrolrum "ny" · services.css – AREA: the service index, gallery, favourites, the detail (opslag) and its forms.
+   Owner: the services engineer (Claude AI). Rebuilt for SPEC D14 (Apple Home) + D15 (layout discipline) on 2026-11-11.
+   Every rule is scoped to #listView, #favorites or #drawer. Markup: js/services.js – ONE card per service:
+
+   article.card.sv  > button.sv-hit[data-info]          (covers the row where shown: phone, spine, a service that is down)
+                    > .sv-id (display:contents) > .app-icon [ic] + .sv-name [nm] (h3 + .sv-sub: status word · host · Auto-login)
+                    > .sv-facts [facts]  only when the service HAS something: .sv-figs · .sv-meters · .sv-quick ·
+                                         .sv-pic (.card-cam | .card-cams | .sv-strip (index) + .sv-shelf-w > .sv-shelf (gallery))
+                    > .sv-more  [more]   only when there is something: now playing, why it is down, API error, print
+                    > .card-foot (display:contents in rows) > .sv-rt [rt] (spark + ms, only with history) · .fav-btn · .info-btn
+   Places: #listView.sv-index (grouped lists) · #listView.sv-gallery (balanced columns of cards) · #favorites (Overblik,
+   hidden in /ny/) · html.sv-docked (DESKTOP: a detail open in a category – the index folds to a spine beside it).
+   A list's columns follow what its rows hold (:has – a row patched in later with facts still lines up): a column no row uses is not drawn. */
+
+/* ================================================================ list head: category capsules */
+/* one line; where it does not fit (Kiosk, phone, the spine) it scrolls sideways into the gutters, which fade it out */
+#listView .sv-tabs{display:flex;gap:6px;margin:4px calc(-1 * var(--gut)) 22px;padding:0 var(--gut);overflow-x:auto;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--gut),#000 calc(100% - var(--gut)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--gut),#000 calc(100% - var(--gut)),transparent)}
+#listView .sv-tabs::-webkit-scrollbar{display:none}
+#listView .sv-tab{flex:none;gap:7px;padding-inline:calc(var(--ctl-pad) - 4px)}
+#listView .sv-tab .n{font-weight:500;color:var(--tx-3);font-variant-numeric:tabular-nums}
+#listView .sv-tab.on .n{color:var(--on-ink-3)}
+#listView .sv-tab .cg-badge{margin-right:-6px}
+#listView .sv-tab-p:not(.on){color:var(--crit)}
+/* Indeks | Galleri: the shared compact segmented control (base.css gives its options their 44 px hit areas) */
+#listView .group-head .dot{display:none}
+
+/* search / Problemer: one section per category – a section title on the wallpaper, then its list */
+#listView #groups>section.group+section.group{margin-top:var(--sec-gap)}
+#listView .group-head{display:flex;align-items:baseline;gap:4px 10px;min-height:var(--tap);margin:0 0 8px;padding:0}
+#listView .group-head h2{font:680 var(--fs-h2)/1.15 var(--sans);letter-spacing:-.02em}
+#listView .group-head .meta{font-size:var(--fs-small);color:var(--tx-3)}
+
+/* ================================================================ the parts (every place) */
+#listView .sv-id,#favorites .sv-id{display:contents}
+:is(#listView,#favorites) .card.sv{position:relative}
+:is(#listView,#favorites) .card.sv .app-icon{grid-area:ic;align-self:center}
+:is(#listView,#favorites) .sv-name{grid-area:nm;min-width:0}
+:is(#listView,#favorites) .sv-name h3{font:600 var(--fs-tile)/1.25 var(--sans);letter-spacing:-.005em;overflow-wrap:break-word}
+:is(#listView,#favorites) .card.is-down .sv-name h3{color:var(--crit)}
+:is(#listView,#favorites) .sv-sub{display:flex;flex-wrap:nowrap;align-items:baseline;gap:0 14px;min-width:0;margin-top:3px;font-size:var(--fs-small);line-height:1.3;color:var(--tx-3)}
+:is(#listView,#favorites) .sv-sub .status{font-size:var(--fs-small)}
+/* the host on ONE line (the detail has the full address) */
+:is(#listView,#favorites) .sv-sub .host{flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+:is(#listView,#favorites) .sv-al,:is(#listView,#favorites) .sv-sub .status{flex:none;white-space:nowrap}
+:is(#listView,#favorites) .sv-facts{grid-area:facts;display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px;min-width:0}
+:is(#listView,#favorites) .sv-figs{display:flex;flex-wrap:wrap;gap:8px 24px;min-width:0}
+:is(#listView,#favorites) .sv-fig{min-width:0}
+:is(#listView,#favorites) .sv-fig .k{display:block;font-size:var(--fs-small);line-height:1.2;color:var(--tx-3);white-space:nowrap}
+:is(#listView,#favorites) .sv-fig .v{display:block;margin-top:2px;font:650 var(--fs-h3)/1.15 var(--sans);color:var(--tx);font-variant-numeric:tabular-nums;white-space:nowrap}
+:is(#listView,#favorites) .sv-fig .v small{margin-left:3px;font:500 var(--fs-small)/1 var(--sans);color:var(--tx-3)}
+:is(#listView,#favorites) .sv-fig.warning .v{color:var(--warn)}
+:is(#listView,#favorites) .sv-fig.critical .v{color:var(--crit)}
+:is(#listView,#favorites) .sv-sev{display:inline-block;width:7px;height:7px;margin:0 6px 3px 0;border-radius:50%;vertical-align:middle;background:var(--warn)}
+:is(#listView,#favorites) .sv-sev.critical{border-radius:1.5px;background:var(--crit)}
+:is(#listView,#favorites) .sv-meters{flex:1 1 220px;display:grid;gap:6px;min-width:0}
+:is(#listView,#favorites) .sv-quick{position:relative;z-index:2}
+:is(#listView,#favorites) .sv-pic{flex:1 1 200px;min-width:0}
+:is(#listView,#favorites) .sv-more{grid-area:more;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;min-width:0;font-size:var(--fs-small);color:var(--tx-2)}
+/* the mark stands on the first line's baseline like a glyph – a warning that wraps (FleetDeck) kept it between its lines */
+:is(#listView,#favorites) :is(.sv-why,.sv-err){display:inline-flex;align-items:baseline;gap:7px;min-width:0;overflow-wrap:anywhere}
+:is(#listView,#favorites) .sv-why{color:var(--crit)}
+:is(#listView,#favorites) .sv-note{display:inline-flex;align-items:baseline;gap:7px;min-width:0;overflow-wrap:anywhere;color:var(--tx-3)}
+:is(#listView,#favorites) .sv-note svg{width:9px;height:9px;flex:none;color:var(--warn);opacity:.8}
+:is(#listView,#favorites) .sv-err{color:var(--warn)}
+:is(#listView,#favorites) :is(.sv-why,.sv-err) svg{width:9px;height:9px;flex:none}
+:is(#listView,#favorites) .sv-prog{display:inline-flex;align-items:center;gap:10px;min-width:min(260px,100%)}
+:is(#listView,#favorites) .sv-prog .meter{flex:1;min-width:80px}
+:is(#listView,#favorites) .sv-more .card-now{flex:1 1 260px;gap:10px}
+:is(#listView,#favorites) .sv-more .card-now img{width:30px;height:44px;border-radius:6px}
+:is(#listView,#favorites) .sv-more .card-now.square img{height:30px}
+:is(#listView,#favorites) .sv-more .cn-body{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px}
+:is(#listView,#favorites) .sv-more .cn-body>*{white-space:normal}
+:is(#listView,#favorites) .sv-more .cn-body b{font-weight:600;color:var(--tx)}
+:is(#listView,#favorites) .sv-more .cn-body .meter{flex:1 1 100%;margin-top:4px}
+:is(#listView,#favorites) .sv-more .cn-more{color:var(--tx-3)}
+:is(#listView,#favorites) .card.sv .card-foot{margin:0;padding:0;border:0}
+:is(#listView,#favorites) .sv-rt{grid-area:rt;display:flex;align-items:center;gap:10px;min-width:0}
+:is(#listView,#favorites) .sv-rt .spark{flex:1 1 auto;width:auto;min-width:0;max-width:64px;height:24px}
+:is(#listView,#favorites) .sv-rt .ms{flex:none;margin-left:auto;font-size:var(--fs-small);color:var(--tx-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+:is(#listView,#favorites) .card.sv .fav-btn{grid-area:fav;position:relative;z-index:2;padding:0}
+:is(#listView,#favorites) .card.sv .fav-btn:not(.on){opacity:.75}
+:is(#listView,#favorites) .card.sv .info-btn{grid-area:info;position:relative;z-index:2;padding:0}
+:is(#listView,#favorites) .sv-hit{position:absolute;inset:0;z-index:1;display:none;border-radius:inherit;cursor:pointer}
+:is(#listView,#favorites) .card.is-down .sv-hit{display:block}
+
+/* pictures – the shelf (SPEC D13: posters 2:3, title, a quiet line, the state as mark + word) */
+:is(#listView,#drawer,#favorites) .sv-shelf{--pos:104px;display:grid;grid-auto-flow:column;grid-auto-columns:var(--pos);grid-template-rows:repeat(3,auto);column-gap:14px;row-gap:0;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;padding-bottom:2px}
+:is(#listView,#drawer,#favorites) .sv-shelf::-webkit-scrollbar{display:none}
+:is(#listView,#drawer,#favorites) .sv-shelf.square{--pos:112px}
+/* every poster spans the shelf's three rows (picture · title + line · state) as a subgrid, so the state words stand on one line
+   across the shelf however long a title beside them is; a title and its line stay together (no gap under a short title) */
+:is(#listView,#drawer,#favorites) .sv-pos{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:2px;align-content:start;min-width:0;margin:0;scroll-snap-align:start}
+:is(#listView,#drawer,#favorites) .sv-pos-i{grid-row:1}
+:is(#listView,#drawer,#favorites) .sv-pos-i{position:relative;display:block;aspect-ratio:2/3;border-radius:var(--r-img);overflow:hidden;background:var(--well)}
+:is(#listView,#drawer,#favorites) .sv-shelf.square .sv-pos-i{aspect-ratio:1}
+:is(#listView,#drawer,#favorites) .sv-pos-i img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+:is(#listView,#drawer,#favorites) .sv-pos-ph{display:grid;place-items:center;height:100%;padding:10px;font:600 var(--fs-small)/1.25 var(--sans);text-align:center;color:var(--tx-3);overflow-wrap:anywhere}
+/* titles wrap at word boundaries (Danish hyphenation for a word longer than the poster), never ellipsed (D13) */
+:is(#listView,#drawer,#favorites) .sv-pos figcaption{display:contents;font-size:var(--fs-small);line-height:1.3;overflow-wrap:normal;word-break:normal;-webkit-hyphens:auto;hyphens:auto}
+/* two lines each at most (D13: "two lines allowed") – one long title no longer pushes every state word of the shelf down */
+:is(#listView,#drawer,#favorites) .sv-pos figcaption :is(b,small){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+:is(#listView,#drawer,#favorites) .sv-pos-t{grid-row:2;display:grid;align-content:start;gap:2px;margin-top:6px;min-width:0}
+:is(#listView,#drawer,#favorites) .sv-pos figcaption b{font-weight:600;color:var(--tx)}
+/* a title cut at two lines (services.js titlePass): no hyphen before the ellipsis – the long word breaks at the edge instead */
+:is(#listView,#drawer,#favorites) .sv-pos figcaption b.sv-cut{-webkit-hyphens:manual;hyphens:manual;overflow-wrap:anywhere}
+/* the quiet line is a .dots line ("Film · 2026 · Eksempel" wraps between its facts): two lines at most, by height */
+:is(#listView,#drawer,#favorites) .sv-pos figcaption small:has(>.dots){display:block;max-height:2.6em;overflow:hidden}
+:is(#listView,#drawer,#favorites) .sv-pos figcaption small{font-size:var(--fs-small);color:var(--tx-3)}
+:is(#listView,#drawer,#favorites) .sv-stw{grid-row:3;justify-self:start;display:inline-flex;align-items:center;gap:3px;margin-top:2px;font-weight:600;white-space:nowrap;letter-spacing:-.01em}
+:is(#listView,#drawer,#favorites) .sv-stw svg{width:11px;height:11px;flex:none}
+:is(#listView,#drawer,#favorites) .st-good .sv-stw{color:var(--good)}
+:is(#listView,#drawer,#favorites) .st-warn .sv-stw{color:var(--warn)}
+:is(#listView,#drawer,#favorites) .st-crit .sv-stw{color:var(--crit)}
+:is(#listView,#drawer,#favorites) .st-way .sv-stw{color:var(--tx-2)}
+/* a mark on a picture: a round badge in the state's colour */
+:is(#listView,#drawer) .sv-mk{position:absolute;right:5px;bottom:5px;z-index:1;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff;background:var(--tx-2);box-shadow:0 0 0 2px rgba(0,0,0,.25)}
+:is(#listView,#drawer) .sv-mk svg{width:12px;height:12px}
+:is(#listView,#drawer,#favorites) .sv-mk.st-good,:is(#listView,#drawer) .st-good>.sv-pos-i>.sv-mk{background:var(--good)}
+:is(#listView,#drawer,#favorites) .sv-mk.st-warn{background:var(--warn)}
+:is(#listView,#drawer,#favorites) .sv-mk.st-crit{background:var(--crit)}
+:is(#listView,#drawer) .sv-mk.st-way{background:#0A84FF}
+/* the compact strip of an index row: as many posters as fit on ONE line, never a cut one */
+:is(#listView,#favorites) .sv-strip{display:grid;grid-template-columns:repeat(auto-fill,46px);grid-template-rows:auto;grid-auto-rows:0;gap:0 8px;overflow:hidden}
+:is(#listView,#favorites) .sv-strip.square{grid-template-columns:repeat(auto-fill,54px)}
+:is(#listView,#favorites) .sv-strip-i{position:relative;display:block;aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:var(--well)}
+:is(#listView,#favorites) .sv-strip.square .sv-strip-i{aspect-ratio:1}
+:is(#listView,#favorites) .sv-strip-i img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+:is(#listView,#favorites) .sv-strip-i .sv-mk{right:3px;bottom:3px;width:16px;height:16px;box-shadow:0 0 0 1.5px rgba(0,0,0,.3)}
+:is(#listView,#favorites) .sv-strip-i .sv-mk svg{width:10px;height:10px}
+:is(#listView,#favorites) .sv-shelf-w{display:none}
+:is(#listView,#favorites) .card-cams img{border-radius:var(--r-img)}
+:is(#listView,#favorites) .card-cam .cam-name{position:absolute;left:12px;bottom:10px;z-index:1;font:600 var(--fs-small)/1.2 var(--sans);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+:is(#listView,#favorites) .card-cam .cam-dots{position:absolute;right:12px;bottom:13px;z-index:1;display:flex;gap:5px}
+:is(#listView,#favorites) .card-cam .cam-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.45)}
+:is(#listView,#favorites) .card-cam .cam-dots i.on{background:#fff}
+:is(#listView,#favorites) .card-cam .cam-badge{position:absolute;left:10px;top:10px;z-index:1;padding:4px 10px;border-radius:999px;font:600 var(--fs-small)/1.2 var(--sans);color:#fff;background:rgba(0,0,0,.55)}
+
+/* ================================================================ INDEKS: one grouped list per category */
+#listView.sv-index #groups .cards{display:flex;flex-direction:column;gap:0;border:1px solid var(--plate-line);border-radius:var(--r-plate);background:var(--plate-bg);box-shadow:var(--plate-shadow);overflow:clip}
+#listView.sv-index .card-foot{display:contents}
+#listView.sv-index .card.sv{--sv-ic:40px;--sv-nm:minmax(220px,1.1fr);--sv-facts:minmax(0,2.4fr);--sv-rt:118px;
+  display:grid;grid-template-columns:var(--sv-ic) var(--sv-nm) var(--sv-rt) var(--tap) var(--tap);grid-template-areas:"ic nm rt fav info";
+  column-gap:16px;row-gap:0;align-items:center;min-height:var(--row);padding:10px calc(var(--plate-pad) - 8px) 10px var(--plate-pad);
+  border:0;border-radius:0;background:none;box-shadow:none;transition:background-color var(--t-fast)}
+#listView.sv-index .cards:has(>.card.sv>.sv-facts)>.card.sv{grid-template-columns:var(--sv-ic) var(--sv-nm) var(--sv-facts) var(--sv-rt) var(--tap) var(--tap);grid-template-areas:"ic nm facts rt fav info"}
+#listView.sv-index .cards:not(:has(>.card>.card-foot>.sv-rt))>.card.sv{grid-template-columns:var(--sv-ic) minmax(0,1fr) var(--tap) var(--tap);grid-template-areas:"ic nm fav info"}
+#listView.sv-index .cards:has(>.card.sv>.sv-facts):not(:has(>.card>.card-foot>.sv-rt))>.card.sv{grid-template-columns:var(--sv-ic) var(--sv-nm) var(--sv-facts) var(--tap) var(--tap);grid-template-areas:"ic nm facts fav info"}
+#listView.sv-index .card.sv::before{content:'';position:absolute;top:-1px;left:calc(var(--plate-pad) + var(--sv-ic) + 16px);right:0;border-top:1px solid var(--line)}
+@media (hover:hover){#listView.sv-index .card.sv:hover{background:var(--tile-bg)}}
+/* rows with only a name (3+, JS marks .sv-bare-grid) share the plate's width as a compact list of cells; full rows keep the width */
+@media (min-width:600px){
+  html:not(.sv-docked) #listView.sv-index #groups .cards.sv-bare-grid{display:grid;grid-template-columns:repeat(var(--bare-cols,3),minmax(0,1fr));grid-auto-flow:row dense}
+  html:not(.sv-docked) #listView.sv-index #groups .cards.sv-bare-grid>.card.sv{grid-column:1/-1}
+  html:not(.sv-docked) #listView.sv-index #groups .cards.sv-bare-grid>.card.sv.sv-bare:not(:has(>.card-foot>.sv-rt)){grid-column:auto;
+    grid-template-columns:var(--sv-ic) minmax(0,1fr) var(--tap) var(--tap);grid-template-areas:"ic nm fav info"}
+}
+#listView.sv-index .card.sv:focus-visible{outline:2px solid var(--tint);outline-offset:-2px}
+#listView.sv-index .card.sv.sv-prob{order:-1}
+#listView.sv-index .card.sv.is-selected{background:var(--tint-soft)}
+#listView.sv-index .sv-more{grid-column:2/-1;grid-row:2;margin-top:8px}
+#listView.sv-index .sv-figs .sv-fig:nth-child(n+4),#listView.sv-index .sv-meters .meter-row:nth-child(n+3){display:none}
+#listView.sv-index .sv-pic.is-cam{flex:0 0 112px}
+/* rows with posters: the figures take a fixed width, so every poster strip of a list starts in one column */
+#listView.sv-index .card.sv-posters .sv-facts{flex-wrap:nowrap}
+#listView.sv-index .card.sv-posters .sv-figs{flex:0 0 var(--sv-figw,300px);flex-wrap:nowrap;gap:8px 20px}
+#listView.sv-index .card.sv-posters .sv-pic{flex:1 1 0}
+#listView.sv-index .sv-pic.is-cams{flex:1 1 200px}
+#listView.sv-index .sv-pic .card-cams{display:grid;grid-template-columns:repeat(auto-fill,96px);grid-auto-rows:0;grid-template-rows:auto;gap:0 6px;overflow:hidden}
+#listView.sv-index .card-cam :is(.cam-name,.cam-dots,.cam-badge){display:none}
+#listView.sv-index .card.sv-bare{min-height:var(--row-s);padding-top:6px;padding-bottom:6px}
+/* ONE icon plate down the column: every row's logo on the same 40 px plate with a 26 px glyph – a row without figures (Immich,
+   Scrypted, Tautulli) used to get a smaller plate, so the column looked uneven */
+#listView.sv-index .card.sv .app-icon{width:40px;height:40px;border-radius:11px;justify-self:center}
+#listView.sv-index .card.sv .app-icon img{width:26px;height:26px}
+
+/* ================================================================ GALLERI: a masonry of cards – services.js galleryPass() builds the
+   columns (.sv-gcol, count from --card-min) because the engine patches the cards in place and cg.masonry cannot hold them */
+#listView.sv-gallery #groups .cards{display:flex;align-items:stretch;gap:var(--gap)}
+#listView.sv-gallery .sv-gcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:var(--gap)}
+#listView.sv-gallery .sv-gcol.sv-fill>.card.sv{flex:1 1 auto}
+/* the response curve closes the card at its foot: a card stretched to its column's end (.sv-fill) gets the air above it,
+   not as an empty band under it, and neighbours' curves line up */
+#listView.sv-gallery .card.sv{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;grid-template-rows:auto auto auto 1fr;grid-template-areas:"ic nm fav info" "facts facts facts facts" "more more more more" "rt rt rt rt";
+  column-gap:12px;row-gap:0;align-items:center;align-content:start;margin:0;padding:14px 10px 14px 16px;
+  border:1px solid var(--plate-line);border-radius:var(--r-plate);background:var(--plate-bg);box-shadow:var(--plate-shadow)}
+#listView.sv-gallery .card-foot{display:contents}
+@media (hover:hover){#listView.sv-gallery .card.sv:hover{background:var(--plate-bg-h)}}
+#listView.sv-gallery .card.sv:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
+#listView.sv-gallery .card.sv.is-down{border-color:var(--crit-line)}
+#listView.sv-gallery .card.sv.is-selected{border-color:var(--tint-line)}
+#listView.sv-gallery .sv-facts{margin:14px 6px 0 0}
+#listView.sv-gallery .sv-more{margin:12px 6px 0 0}
+#listView.sv-gallery .sv-rt{align-self:end;margin:12px 6px 0 0}
+#listView.sv-gallery .sv-rt .spark{max-width:none}
+#listView.sv-gallery .sv-figs{flex:1 1 100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px 16px}
+#listView.sv-gallery .sv-fig .v{white-space:normal;overflow-wrap:break-word}
+#listView.sv-gallery .sv-meters{flex:1 1 100%}
+#listView.sv-gallery .sv-pic{flex:1 1 100%}
+#listView.sv-gallery .sv-strip{display:none}
+#listView.sv-gallery .sv-shelf-w{display:block;margin-right:-16px}
+#listView.sv-gallery .sv-shelf{--pos:96px;column-gap:12px;padding-right:16px}
+#listView.sv-gallery .card.sv-bare .sv-name{align-self:center}
+/* a lone card in a wide section (services.js .sv-lone): the compact row – icon · name · figures/action · notes · curve · star ·
+   info on one line, as tall as its content (a full-width card of a line and a curve was mostly empty, D15.4) */
+#listView.sv-gallery .card.sv.sv-lone{grid-template-columns:40px minmax(220px,1.1fr) auto minmax(0,1.4fr) minmax(120px,220px) auto auto;grid-template-rows:auto;
+  grid-template-areas:"ic nm facts more rt fav info";align-items:center;padding-block:12px}
+#listView.sv-gallery .card.sv.sv-lone>:is(.sv-facts,.sv-more),#listView.sv-gallery .card.sv.sv-lone .sv-rt{margin:0;align-self:center}
+#listView.sv-gallery .card.sv.sv-lone .sv-figs{display:flex;flex-wrap:wrap;gap:8px 22px}
+#listView.sv-gallery .card.sv.sv-lone>.sv-facts{container-type:normal}      /* an inline-size container is 0 wide in an auto column */
+
+/* favourites (Overblik, user 2026-11-11: "info om og billedet men på en pæn måde der selv auto skalerer efter hvor mange der er"):
+   the whole card – name, status, the figures, then the picture (the poster shelf with titles and states / the printer's camera
+   while it prints, else its last print / what plays). home.js sets --per (cards per row) from the count and the width; the
+   posters grow when there are few cards (--pos). The Tjenester index and gallery never show the printer's last print. */
+#listView .sv-pic.is-cover{display:none}
+#favorites .card-foot{display:contents}
+/* a card narrower than about 520 px has no room for the host beside the status word ("eksempel-tjen…"): it is left out – the
+   detail and the Tjenester index still show it */
+#favorites>.card.sv{container:favc/inline-size}
+@container favc (max-width:519.98px){#favorites .card.sv .sv-sub .host{display:none}}
+#favorites .card.sv{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;grid-template-areas:"ic nm fav info" "facts facts facts facts" "more more more more";align-content:start;column-gap:12px}
+#favorites .card.sv :is(.sv-meters,.sv-rt){display:none}
+#favorites .card.sv{grid-template-rows:auto 1fr auto}
+/* the shelf scrolls inside the card: its posters never widen the card's grid (contain) */
+#favorites .card.sv .sv-facts{margin-top:14px;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:16px;contain:inline-size}
+/* a card shorter than its row (the idle printer beside two shelves): its picture takes the rest */
+#favorites .sv-pic.is-cover{flex:1;display:flex;min-height:0}
+#favorites .sv-pic.is-cover .sv-cover{flex:1;flex-direction:column;align-items:stretch;gap:10px}
+/* … as a product shot: the render fills the space, centred on a soft spotlight – not a small model in a big grey box that read
+   as an empty placeholder beside the poster cards */
+#favorites .sv-pic.is-cover .sv-cover-i{position:relative;flex:1;width:auto;min-height:max(140px,var(--fav-pos,96px));aspect-ratio:auto;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--tx) 10%,transparent),transparent)}
+#favorites .sv-pic.is-cover .sv-cover-i img{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain;filter:drop-shadow(0 10px 14px rgba(0,0,0,.28))}
+/* a printer card alone in its row (the phone, or the first row's single card): nothing to fill – the last print is a thumbnail
+   beside its name, like a cover */
+:is(#favorites[data-per="1"]>.card,#favorites[data-first="1"]>.card:first-child) .sv-pic.is-cover{flex:none}
+:is(#favorites[data-per="1"]>.card,#favorites[data-first="1"]>.card:first-child) .sv-pic.is-cover .sv-cover{flex-direction:row;align-items:center;gap:14px}
+:is(#favorites[data-per="1"]>.card,#favorites[data-first="1"]>.card:first-child) .sv-pic.is-cover .sv-cover-i{flex:none;width:104px;min-height:0;aspect-ratio:1;background:var(--well)}
+:is(#favorites[data-per="1"]>.card,#favorites[data-first="1"]>.card:first-child) .sv-pic.is-cover .sv-cover-i img{inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);filter:none}
+#favorites .card.sv .sv-more{margin-top:12px}
+#favorites .sv-pic{flex:none}
+#favorites .sv-strip{display:none}
+#favorites .sv-shelf-w{display:block;margin-right:calc(-1 * var(--plate-pad))}
+#favorites .sv-shelf{--pos:var(--fav-pos,96px);column-gap:12px;padding-right:var(--plate-pad)}
+#favorites .sv-cover{display:flex;align-items:center;gap:16px;margin:0}
+#favorites .sv-cover-i{flex:none;width:var(--fav-pos,96px);aspect-ratio:1;border-radius:var(--r-img);overflow:hidden;background:var(--well)}
+#favorites .sv-cover figcaption{display:grid;gap:3px;min-width:0;font-size:var(--fs-small);line-height:1.3}
+#favorites .sv-cover figcaption small{color:var(--tx-3)}
+#favorites .sv-cover figcaption b{font-weight:600;overflow-wrap:anywhere}
+
+/* ================================================================ the detail (opslag): aside#drawer > .drawer-panel (THE scroller) */
+/* only the name row (icon, name, close) stays pinned while the sheet scrolls; the sentence and the actions scroll away with the
+   content as in an iOS sheet – pinned whole, the head took a third of a phone's screen. services.js marks .d-stuck for the line */
+#drawer .d-head{display:contents}
+#drawer .d-head-row{position:sticky;top:0;z-index:2;align-items:flex-start;gap:16px;padding:22px 0 12px;background:var(--bg-2);transition:box-shadow var(--t-fast)}
+#drawer.d-stuck .d-head-row{box-shadow:0 1px 0 var(--line-2)}
+#drawer .d-head .app-icon{width:56px;height:56px;border-radius:16px}
+#drawer .d-head .app-icon img{width:34px;height:34px}
+#drawer .d-head .app-icon .mono{font-size:18px}
+#drawer .d-head-row h2{font:700 var(--fs-h2)/1.1 var(--sans);letter-spacing:-.02em;overflow-wrap:anywhere;margin-top:2px}
+/* the address on one line: the row is pinned, and a device page's 80-character address took three lines of it (the tip has it whole) */
+#drawer .d-head-row .host{margin-top:5px;font-size:var(--fs-small);color:var(--tx-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#drawer .d-say{margin-top:2px;font:500 var(--fs-lede)/1.4 var(--sans);color:var(--tx-2);text-wrap:pretty}
+#drawer .d-say b{font-weight:650;color:var(--tx)}
+#drawer .d-say .good{font-weight:650;color:var(--good)}
+#drawer .d-say .crit{font-weight:650;color:var(--crit)}
+#drawer .d-say .warn{font-weight:650;color:var(--warn)}
+#drawer .d-actions{gap:8px;margin-top:16px;padding-bottom:18px;border-bottom:1px solid var(--line-2)}
+#drawer .d-actions>.status{display:none}
+#drawer .d-actions .btn svg{width:15px;height:15px}
+#drawer .d-actions .is-fav svg{fill:currentColor;color:var(--tint-tx)}
+#drawer .d-dot{flex:none;width:8px;height:8px;border-radius:50%;border:1.5px solid var(--tx-3)}
+#drawer .d-dot.on{border:0;background:var(--good)}
+/* sections: a small grey caps header above a grouped list; two columns where there is room, wide ones span both */
+/* each plate takes its content height – a short column ends early instead of stretching an empty plate (D15) */
+#drawer .d-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);align-items:start;margin-top:20px}
+#drawer .d-cols.one{grid-template-columns:minmax(0,1fr)}
+#drawer :is(.d-col,.d-wides){display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+#drawer .d-wides{margin-top:var(--gap)}
+#drawer .d-wides.d-top{margin-top:20px}
+#drawer .d-top+.d-cols{margin-top:var(--gap)}
+#drawer .d-section{min-width:0;padding:0;border:0;background:none;box-shadow:none}
+#drawer .d-section>h4{margin:0 0 7px var(--plate-pad);font:600 var(--fs-label)/1.2 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--tx-3)}
+#drawer .d-grp{min-width:0;padding:12px var(--plate-pad);border:1px solid var(--plate-line);border-radius:var(--r-plate);background:var(--plate-bg);box-shadow:var(--plate-shadow)}
+#drawer .d-shelf .d-grp{padding:16px 0 14px var(--plate-pad)}
+#drawer .d-shelf .sv-shelf{padding-right:var(--plate-pad)}
+#drawer .kv{display:grid;grid-template-columns:minmax(96px,max-content) minmax(0,1fr);column-gap:0}
+#drawer .kv>*{display:flex;align-items:center;min-height:var(--row-s);padding:6px 0;border-top:1px solid var(--line);font-size:var(--fs-small)}
+#drawer .kv>:nth-child(-n+2){border-top:0}
+#drawer .kv .k{padding-right:18px;color:var(--tx-3)}
+#drawer .kv .v{color:var(--tx);overflow-wrap:anywhere}
+#drawer .kv+.kv>:nth-child(-n+2){border-top:1px solid var(--line)}
+#drawer .d-figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:14px 18px;padding:4px 0}
+#drawer .d-figs .sv-fig .k{display:block;font-size:var(--fs-small);color:var(--tx-3)}
+#drawer .d-figs .sv-fig .v{display:block;margin-top:3px;font:680 var(--fs-fig-s)/1.1 var(--sans);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#drawer .d-figs .sv-fig .v small{margin-left:3px;font:500 var(--fs-small)/1 var(--sans);color:var(--tx-3)}
+#drawer .d-figs .sv-fig.warning .v{color:var(--warn)}
+#drawer .d-figs .sv-fig.critical .v{color:var(--crit)}
+#drawer .d-figs .sv-sev{display:none}
+#drawer .d-figs:has(>.sv-fig:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}   /* four figures: one even row */
+#drawer .chart-axis{font-size:var(--fs-small)}
+#drawer .toggle-row .t,#drawer .list-item .t{font-weight:550;overflow-wrap:anywhere}
+#drawer .toggle-row{min-height:var(--row-s)}
+#drawer .d-grp>.toggle-row:first-child,#drawer .d-grp>.list>.list-item:first-child{border-top:0}
+#drawer .d-wide .d-grp>.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+#drawer .d-wide .d-grp>.list>.list-item:nth-child(2){border-top:0}
+/* a long list of switches (Unraid's containers) in two columns */
+#drawer .d-wide .d-grp:has(>.toggle-row:nth-child(9)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+#drawer .d-wide .d-grp:has(>.toggle-row:nth-child(9))>.toggle-row:nth-child(2){border-top:0}
+#drawer .tile-rows{display:grid;gap:9px}
+#drawer .meter-row+.meter-row{margin-top:9px}
+#drawer .tile-rows .meter-row+.meter-row{margin-top:0}
+#drawer .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+#drawer .gallery figure{min-width:0;margin:0}
+#drawer .g-img{position:relative;aspect-ratio:16/9;border-radius:var(--r-img);overflow:hidden;background:var(--well)}
+#drawer .g-img img{width:100%;height:100%;object-fit:cover;display:block}
+#drawer .gallery figcaption{margin-top:6px;font-size:var(--fs-small);line-height:1.3}
+#drawer .gallery figcaption b{font-weight:600;overflow-wrap:anywhere}
+#drawer .now-col{display:grid;gap:12px}
+#drawer .now-tile{display:flex;align-items:center;gap:14px;min-width:0}
+#drawer .now-art{flex:none;display:grid;place-items:center;width:52px;height:76px;border-radius:8px;overflow:hidden;background:var(--well);color:var(--tx-3)}
+#drawer .now-tile.square .now-art{height:52px}
+#drawer .now-art img{width:100%;height:100%;object-fit:cover}
+#drawer .now-body{display:grid;gap:3px;flex:1;min-width:0;font-size:var(--fs-small)}
+#drawer .now-body b{font-size:var(--fs-tile);font-weight:600;overflow-wrap:anywhere}
+#drawer .now-body span,#drawer .now-body small{color:var(--tx-3)}
+#drawer .now-body .meter{margin-top:4px}
+/* the forms: disclosure rows in one group (#dForms) */
+#drawer #dForms:not(:empty){margin-top:var(--gap);border:1px solid var(--plate-line);border-radius:var(--r-plate);background:var(--plate-bg);box-shadow:var(--plate-shadow);overflow:clip}
+#drawer .d-disc+.d-disc{border-top:1px solid var(--line)}
+#drawer .d-disc>summary{display:flex;align-items:center;gap:14px;min-height:var(--row-s);padding:8px var(--plate-pad);list-style:none;cursor:pointer;transition:background-color var(--t-fast)}
+#drawer .d-disc>summary::-webkit-details-marker{display:none}
+@media (hover:hover){#drawer .d-disc>summary:hover{background:var(--tile-bg)}}
+#drawer .d-disc>summary:focus-visible{outline:2px solid var(--tint);outline-offset:-2px}
+#drawer .d-disc>summary .t{font-weight:600}
+#drawer .d-disc>summary .m{margin-left:auto;font-size:var(--fs-small);color:var(--tx-3);white-space:nowrap}
+#drawer .d-disc>summary .m .warn{color:var(--warn)}
+#drawer .d-disc>summary svg{flex:none;width:16px;height:16px;color:var(--tx-3);transition:transform var(--t) var(--ease)}
+#drawer .d-disc>summary .t+svg{margin-left:auto}
+#drawer .d-disc[open]>summary svg{transform:rotate(90deg)}
+#drawer .d-disc-b{padding:6px var(--plate-pad) 22px}
+#drawer .d-disc-b .tile-note{margin:0 0 14px!important}
+
+/* ================================================================ regimes */
+@media (min-width:1280px){
+  #drawer .drawer-panel{width:min(780px,100vw)}
+  #drawer #drawerBody{padding:0 32px 36px}
+  /* the spine: a detail open inside a category – the index folds to its names, the detail docks beside it */
+  #listView,#drawer{--sv-spine:clamp(310px,calc(var(--canvas) * .26),380px)}
+  html.sv-docked #listView{width:var(--sv-spine)}
+  html.sv-docked #listView .cg-head-acts{display:none}
+  html.sv-docked #listView .sv-tabs{display:none}                      /* the spine is the way between services; the chips would run under the sheet */
+  html.sv-docked #listView .sv-tabs{margin-right:0;padding-right:40px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--gut),#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--gut),#000 calc(100% - 40px),transparent)}
+  html.sv-docked #listView #groups .cards{display:flex;flex-direction:column;gap:0;columns:auto;border:1px solid var(--plate-line);border-radius:var(--r-plate);background:var(--plate-bg);box-shadow:var(--plate-shadow);overflow:clip}
+  html.sv-docked #listView #groups .cards>.card.sv{display:grid;grid-template-columns:36px minmax(0,1fr);grid-template-areas:"ic nm";column-gap:12px;
+    min-height:var(--row-s);margin:0;padding:8px 16px;border:0;border-radius:0;background:none;box-shadow:none}
+  html.sv-docked #listView .card.sv::before{left:64px}
+  @media (hover:hover){html.sv-docked #listView .card.sv:hover{background:var(--tile-bg)}}
+  html.sv-docked #listView .card.sv.is-selected{background:var(--tint-soft)}
+  html.sv-docked #listView .card.sv.is-selected h3{color:var(--tint-tx)}
+  html.sv-docked #listView .card.sv .app-icon{width:36px;height:36px;border-radius:11px}
+  html.sv-docked #listView .card.sv .app-icon img{width:23px;height:23px}
+  html.sv-docked #listView .card.sv :is(.sv-facts,.sv-more,.card-foot,.sv-sub .host,.sv-al){display:none}
+  html.sv-docked #listView .card.sv .sv-hit{display:block}
+  html.sv-docked #drawer{z-index:30}                                      /* under the menus (38) and their scrim (35) */
+  html.sv-docked #drawer .drawer-scrim{display:none}
+  html.sv-docked #drawer.open{pointer-events:none}
+  html.sv-docked #drawer .drawer-panel{pointer-events:auto;top:calc(var(--bar-h) + 18px);bottom:auto;height:auto;min-height:0;max-height:calc(100dvh - var(--bar-h) - 36px);width:auto;
+    left:calc(max(var(--gut),(100% - var(--canvas)) / 2) + var(--sv-spine) + var(--gap));right:max(var(--gut),(100% - var(--canvas)) / 2);
+    padding-top:0;border:1px solid var(--plate-line);border-radius:var(--r-plate);box-shadow:var(--shadow-float);opacity:0;transform:translateX(18px);transition:transform var(--t-slow) var(--ease),opacity var(--t)}
+  html.sv-docked #drawer.open .drawer-panel{opacity:1;transform:none}
+  html.sv-docked #drawer .d-head-row{padding-top:24px}
+}
+@media (min-width:1000px) and (max-width:1279px) and (orientation:landscape){
+  #drawer .drawer-panel{width:min(780px,100vw - 120px)}
+}
+@media (min-width:1280px){
+  #listView.sv-gallery #groups .cards{--card-min:400px}                  /* 3 columns at 1440, 4 at 1920 – a shelf shows 3–4 posters, not 2½ */
+}
+@media (min-width:600px) and (max-width:999px),(min-width:1000px) and (max-width:1279px) and (orientation:portrait){
+  /* the portrait monitor (1180) and the Kiosk (1080): a wide detail panel; 820: the facts go under the name */
+  #drawer .drawer-panel{width:min(760px,100vw - 120px)}
+  #drawer #drawerBody{padding:0 var(--gut) 32px}
+}
+@media (min-width:1000px) and (max-width:1279px) and (orientation:portrait){
+  #listView.sv-gallery #groups .cards{--card-min:440px}                  /* two columns of ~500 px on the portrait monitor and the Kiosk */
+}
+@media (min-width:600px) and (max-width:999px){
+  #listView.sv-index .cards:has(>.card.sv>.sv-facts)>.card.sv{grid-template-columns:var(--sv-ic) minmax(0,1fr) var(--sv-rt) var(--tap) var(--tap);grid-template-areas:"ic nm rt fav info" ". facts facts facts facts"}
+  #listView.sv-index .cards:has(>.card.sv>.sv-facts):not(:has(>.card>.card-foot>.sv-rt))>.card.sv{grid-template-columns:var(--sv-ic) minmax(0,1fr) var(--tap) var(--tap);grid-template-areas:"ic nm fav info" ". facts facts facts"}
+  #listView.sv-index .sv-facts{margin-top:10px}
+  #listView.sv-index .sv-more{grid-row:3}
+}
+@media (max-width:599px){
+  /* phone: icon, name + status · host, response time; the facts under the name; the whole row opens the detail */
+  #listView .sv-add-l{display:none}
+  /* two ids: beats every desktop column rule (.sv-has-facts:not(.sv-has-rt) …), so no 220 px column survives on a phone */
+  #listView.sv-index #groups .cards>.card.sv{grid-template-columns:var(--sv-ic) minmax(0,1fr) auto var(--tap);grid-template-areas:"ic nm rt fav" ". facts facts facts";column-gap:10px;padding:8px 6px 8px var(--plate-pad)}
+  #listView.sv-index .card.sv :is(.info-btn,.spark){display:none}
+  #listView.sv-index .card.sv-posters .sv-facts{flex-wrap:wrap}
+  #listView.sv-index .card.sv-posters .sv-figs{flex:1 1 100%;flex-wrap:wrap}
+  #listView.sv-index .card.sv-posters .sv-pic{flex:1 1 100%}
+  #listView.sv-index .card.sv .sv-hit{display:block}
+  #listView.sv-index .sv-facts{margin-top:8px;gap:8px 18px}
+  #listView.sv-index .sv-figs{gap:6px 14px}                             /* three versions/dates still share one line (Smart Home Cards) */
+  #listView.sv-index .sv-more{grid-row:3}
+  #listView.sv-index .sv-pic{flex-basis:100%}
+  #listView.sv-index .sv-pic.is-cam{flex:0 0 140px}
+  #listView.sv-gallery .card.sv{grid-template-columns:40px minmax(0,1fr) auto auto}
+  #listView.sv-gallery .sv-shelf{--pos:88px}
+  /* figure rows fill evenly: four figures are two pairs, not three and an orphan */
+  #listView.sv-gallery .sv-figs{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #listView.sv-gallery .sv-figs:has(>.sv-fig:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+  #drawer #drawerBody{padding:0 var(--gut) 28px}
+  #drawer .d-head-row{padding:16px 0 10px}
+  #drawer .d-actions{padding-bottom:14px}
+  #drawer .d-head .app-icon{width:48px;height:48px;border-radius:14px}
+  #drawer .d-head .app-icon img{width:30px;height:30px}
+  #drawer .d-actions{flex-wrap:wrap}                                    /* every action visible – Favorit and Overvåges too */
+  #drawer .d-wide .d-grp:has(>.toggle-row:nth-child(9)){grid-template-columns:minmax(0,1fr)}
+  #drawer .d-wide .d-grp:has(>.toggle-row:nth-child(9))>.toggle-row:nth-child(2){border-top:1px solid var(--line)}
+  #drawer .d-cols{grid-template-columns:minmax(0,1fr);margin-top:16px}
+  #drawer .d-shelf .sv-shelf{--pos:88px}
+  #drawer .d-figs:has(>.sv-fig:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+  #drawer .d-wide .d-grp>.list{grid-template-columns:minmax(0,1fr)}
+  #drawer .d-wide .d-grp>.list>.list-item:nth-child(2){border-top:1px solid var(--line)}
+}
+:is(#listView,#favorites) .card-cams img.sv-black{display:none}
+:is(#listView,#favorites) .sv-pic.sv-nopic{display:none}
+#listView.sv-gallery .sv-fig.sv-pend,#favorites .sv-fig.sv-pend{order:-1}
+#drawer .sv-note{margin:12px var(--plate-pad) 0 0;font-size:var(--fs-small);line-height:1.35;color:var(--tx-3)}
+:is(#listView,#favorites) .status .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#listView.sv-gallery .card-cams img:nth-child(n+5 of :not(.sv-black)){display:none}
+:is(#listView,#drawer,#favorites) .sv-shelf.sv-fade-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent)}
+:is(#listView,#drawer,#favorites) .sv-shelf.sv-fade-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px);mask-image:linear-gradient(90deg,transparent,#000 40px)}
+:is(#listView,#drawer,#favorites) .sv-shelf.sv-fade-l.sv-fade-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 56px),transparent)}
+/* the technical status (HTTP, Måles af, Sidst tjekket, Kilde, the response chart) closes the sheet as one quiet group:
+   no plate, muted small text, the pairs flow in columns – what the service IS stays on the first screen (D10) */
+#drawer .d-wides.d-tail{margin-top:22px}
+#drawer .d-tech .d-grp{padding:2px var(--plate-pad) 0;border:0;background:none;box-shadow:none}
+#drawer .d-tech .kv{grid-template-columns:repeat(3,max-content minmax(0,1fr));row-gap:2px}
+#drawer .d-tech .kv>*{min-height:0;padding:3px 0;border-top:0;font-size:var(--fs-label);color:var(--tx-3)}
+#drawer .d-tech .kv .k{padding-right:10px}
+#drawer .d-tech .kv .v{padding-right:18px;color:var(--tx-2)}
+#drawer .d-tech .chart-bars{height:44px;opacity:.75}
+@media (max-width:600px){#drawer .d-tech .kv{grid-template-columns:max-content minmax(0,1fr)}}
+/* tabular figures only on numbers: in the detail rows they spaced the hyphen out ('Kontrolrum - serveren'); names break at words */
+#drawer .kv .v{text-align:left;font-variant-numeric:normal;overflow-wrap:break-word}
+/* the side detail (1000–1279 with a mouse, and landscape tablets): a floating panel as tall as its content, not a
+   full-height column that ends in empty space under a short service (Kalender, a link without figures) */
+@media (min-width:1000px) and (max-width:1279px) and (orientation:landscape),(min-width:1000px) and (max-width:1279px) and (orientation:portrait) and (hover:hover) and (pointer:fine){
+  #drawer .drawer-panel{top:max(14px,var(--safe-t));right:14px;bottom:auto;height:auto;min-height:0;max-height:calc(100dvh - max(14px,var(--safe-t)) - 14px);
+    padding-top:0;border:1px solid var(--plate-line);border-radius:var(--r-plate)}
+  #drawer:not(.open) .drawer-panel{transform:translateX(calc(100% + 40px))}
+  #drawer .d-head-row{padding-top:22px}
+}
+/* Mine projekter: one column per kind of figure down the whole index (Installeret | Seneste | Udgivet …) */
+#listView.sv-index .sv-figs.sv-slots{display:grid;flex:1 1 100%;grid-template-columns:repeat(var(--slots,3),minmax(0,1fr));gap:8px 20px}
+:is(#listView,#favorites) .sv-fig.sv-gap{display:none}
+#listView.sv-index .sv-slots>.sv-fig.sv-gap{display:block}
+#listView.sv-index .sv-slots .sv-fig .v{overflow:hidden;text-overflow:ellipsis}
+@media (max-width:599px){
+  #listView.sv-index .sv-figs.sv-slots{display:flex;gap:6px 14px}
+  #listView.sv-index .sv-slots>.sv-fig.sv-gap{display:none}
+}
+:is(#listView,#favorites,#drawer) .sv-fig.sv-txt .v{font-variant-numeric:normal}
+/* "ingen release" is a fact, not a figure: said quietly */
+:is(#listView,#favorites) .sv-fig.sv-quiet .v{font-weight:500;color:var(--tx-2)}
+/* Galleri: four figures in a narrow card (1180×820, 820×1180) are two pairs, never three and an orphan (D15.2) */
+#listView.sv-gallery .sv-facts{container:svf/inline-size}
+@container svf (max-width:439.98px){
+  #listView.sv-gallery .sv-figs:has(>.sv-fig:nth-child(4):last-child){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* a number never breaks across lines ("26.597.27 / 2"); words may */
+#listView.sv-gallery .sv-fig:not(.sv-txt) .v{white-space:nowrap}
+/* figures with words or versions ('ingen release', 'man. 9. nov.', 'v0.9.0-beta.2') flow at their own width instead of
+   breaking inside a 90 px track */
+#listView.sv-gallery .sv-figs:has(>.sv-long){display:flex;flex-wrap:wrap;gap:12px 24px}
+#listView.sv-gallery .sv-fig.sv-txt .v{white-space:nowrap}
+/* a phone's gallery card: four figures with words or versions are two pairs, not three and an orphan (D15.2) */
+@media (max-width:599px){
+  #listView.sv-gallery .sv-figs[data-n="4"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+}

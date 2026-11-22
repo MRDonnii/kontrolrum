@@ -1,0 +1,254 @@
+<!doctype html>
+<!-- Kontrolrum's shell, served at /ny/. This file holds the containers and IDs the shared engine binds or renders into.
+     Shared file – see CONTRACT.md: an area engineer edits only inside the container assigned to the area. -->
+<html lang="da" data-theme="dark" data-design="ny">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kontrolrum</title>
+  <meta name="theme-color" content="#1f1d4b" id="themeColor">
+  <meta name="color-scheme" content="dark light">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Kontrolrum">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+  <link rel="manifest" href="/ny/manifest.webmanifest">
+  <link rel="preload" href="/fonts/Inter-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // App mode (1.67.0): Kontrolrum in its own window – the desktop app (github.com/MRDonnii/kontrolrum-desktop) sets
+    // window.__krDesktop (1.0.0+) and the cookie kr_app=1 (1.0.2+) before this runs; ?kr_app=1 / ?kr_app=0 in a browser
+    // (kept in the cookie). Gives html.kr-app: edge to edge with a compact app bar (shell.css "App mode").
+    (function () { try {
+      var q = /[?&]kr_app=([01])(&|$)/.exec(location.search);
+      if (q) document.cookie = q[1] === '1' ? 'kr_app=1; path=/; max-age=31536000; SameSite=Lax' : 'kr_app=; path=/; max-age=0; SameSite=Lax';
+      if (q ? q[1] === '1' : window.__krDesktop || /(^|;\s*)kr_app=1(;|$)/.test(document.cookie)) document.documentElement.classList.add('kr-app');
+    } catch (e) {} })();
+    // The theme before the first paint: the saved choice (same key as the classic page: kr-theme), else the system's
+    // (SPEC D14). The window colour (theme-color) is the top of the wallpaper: dark #1f1d4b, light #fbe6d6.
+    (function () { var t = null; try { t = localStorage.getItem('kr-theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      document.documentElement.dataset.theme = t;
+      if (t === 'light') document.getElementById('themeColor').setAttribute('content', '#fbe6d6');
+    })();
+    // The folded side menu (Indstillinger's list on wide screens – the only side menu; the shell is a top bar): the saved
+    // choice kontrolrum.nav.collapsed '1' | '0' as html.kr-nav-collapsed before the first paint, so nothing jumps.
+    // Read like public/nav-collapse.js readCollapsed (test/nav-collapse.test.js runs this script against it).
+    (function () { try { var nc = localStorage.getItem('kontrolrum.nav.collapsed');
+      if (nc === '1' || nc === 'true') document.documentElement.classList.add('kr-nav-collapsed');
+    } catch (e) {} })();
+  </script>
+  <!-- Order matters: foundation first, then one file per area (later files win on equal specificity). -->
+  <link rel="stylesheet" href="/ny/css/base.css">
+  <link rel="stylesheet" href="/ny/css/shell.css">
+  <link rel="stylesheet" href="/ny/css/home.css">
+  <link rel="stylesheet" href="/ny/css/services.css">
+  <link rel="stylesheet" href="/ny/css/tools-house.css">
+  <link rel="stylesheet" href="/ny/css/styring.css">
+  <link rel="stylesheet" href="/ny/css/rum.css">
+  <link rel="stylesheet" href="/ny/css/people.css">
+  <link rel="stylesheet" href="/ny/css/bil.css">
+  <link rel="stylesheet" href="/ny/css/tools-ops.css">
+  <link rel="stylesheet" href="/ny/css/overlays.css">
+  <link rel="stylesheet" href="/ny/css/palette.css">
+  <link rel="stylesheet" href="/ny/css/weather.css">
+  <!-- The engine and the shell load first; the area modules are fetched at the same time and imported by cg.js
+       one by one inside try/catch (a broken module cannot stop the page). -->
+  <link rel="modulepreload" href="/app.js">
+  <link rel="modulepreload" href="/ny/js/nav.js">
+  <link rel="modulepreload" href="/ny/js/home.js">
+  <link rel="modulepreload" href="/ny/js/services.js">
+  <link rel="modulepreload" href="/ny/js/tools-house.js">
+  <link rel="modulepreload" href="/ny/js/styring.js">
+  <link rel="modulepreload" href="/ny/js/styring-model.js">
+  <link rel="modulepreload" href="/ny/js/tools-ops.js">
+  <link rel="modulepreload" href="/ny/js/palette.js">
+</head>
+<body>
+  <!-- Login / first-time setup (engine: showAuth). Styled in overlays.css. -->
+  <div class="auth" id="auth" hidden></div>
+
+  <!-- ============ SHELL (foundation: shell.css + js/nav.js) ============ -->
+  <header class="cg-bar" id="cgBar">
+    <button class="cg-brand" type="button" data-view="home" aria-label="Overblik"><b id="brandName">Kontrolrum</b><span id="brandSub"></span></button>
+    <!-- The five words (desktop and tablet landscape). Rendered by nav.js. -->
+    <nav class="cg-nav" id="cgNav" aria-label="Primær"></nav>
+    <div class="cg-bar-r">
+      <button class="cg-search" id="cgSearch" type="button" data-nav="palette" aria-haspopup="dialog" aria-label="Søg eller gå til">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Søg eller gå til…</span><kbd>Ctrl K</kbd>
+      </button>
+      <!-- Now playing (SPEC D12; nav.js renderNp): cover, title, play/pause – shown while Music Assistant plays (BAR-NAV). -->
+      <div class="cg-np" id="cgNp" hidden></div>
+      <!-- Status chips (engine: renderTop): Elpris, Musik, Home Assistant. -->
+      <div class="cg-chips" id="topChips"></div>
+      <button class="cg-avatar" id="cgAvatar" type="button" data-nav="konto" aria-haspopup="dialog" aria-expanded="false" aria-label="Konto"></button>
+    </div>
+  </header>
+
+  <!-- Menus: full-width panels under the bar (desktop, tablet landscape), sheets from the dock (Kiosk, tablet portrait),
+       bottom sheets (phone). Rendered by nav.js; open state = <html class="nav-open" data-nav="huset|tjenester|drift|konto|palette">. -->
+  <div class="cg-scrim" id="navScrim" data-navclose></div>
+  <div class="cg-menu" id="cgMenuHuset" data-panel="huset" role="dialog" aria-label="Huset" hidden></div>
+  <div class="cg-menu" id="cgMenuTjenester" data-panel="tjenester" role="dialog" aria-label="Tjenester" hidden></div>
+  <div class="cg-menu" id="cgMenuDrift" data-panel="drift" role="dialog" aria-label="Drift" hidden></div>
+  <div class="cg-menu cg-apps-pop" id="cgMenuApps" data-panel="apps" role="dialog" aria-label="Apps" hidden></div>
+  <div class="cg-acct" id="cgAcct" data-panel="konto" role="dialog" aria-label="Konto" hidden></div>
+
+  <!-- AREA palette (js/palette.js, css/overlays.css): search + the whole map. Opened/closed by the shell (nav.js). -->
+  <div class="cg-pal" id="cgPal" data-panel="palette" role="dialog" aria-label="Søg eller gå til" hidden>
+    <div class="cg-pal-scrim" data-navclose></div>
+    <div class="cg-pal-box">
+      <div class="cg-pal-in">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="palInput" type="text" placeholder="Søg efter en tjeneste, en side eller en handling…" aria-label="Søg" autocomplete="off" spellcheck="false" enterkeyhint="go">
+        <button class="cg-pal-x" type="button" data-navclose aria-label="Luk"><kbd>Esc</kbd></button>
+      </div>
+      <div class="cg-pal-body" id="palBody"></div>
+    </div>
+  </div>
+
+  <!-- ============ PAGE: one canvas (1200 px), the window scrolls ============ -->
+  <main class="cg-page page" id="page">
+
+    <!-- AREA home (js/home.js, css/home.css). The ids are the engine's; the home engineer re-arranges inside #homeView. -->
+    <div id="homeView">
+      <!-- SPEC D14 (Apple Home style): one centred column of sections, every fact once. Order: header · chips · attention ·
+           Kameraer · Scener | Sikkerhed · Rum · I dag (agenda | Vejr, Bil) · Server · Favoritter (SPEC D15 layout). -->
+      <header class="h-head">
+        <div class="h-head-main">
+          <p class="h-date"><span class="date" id="date"></span><span class="greeting" id="greeting" hidden>God dag</span></p>
+          <h1 class="h-title" id="cgHouse"></h1>
+        </div>
+        <button class="h-now" id="cgNowLine" type="button" data-view="weather" aria-label="Vejret"><span class="clock" id="clock">--:--</span><span class="h-now-wx" id="cgWx"></span></button>
+      </header>
+      <div class="cg-say" id="cgSay" hidden></div>
+      <div class="cg-stats" id="heroSummary" role="group" aria-label="Status"></div>
+      <form class="h-ask" id="cgAsk" role="search" aria-label="Spørg huset" hidden></form>
+      <section class="alerts h-banners" id="alerts" aria-label="Kræver opmærksomhed"></section>
+      <section class="cg-sec h-cams-sec" id="cgCamSec" hidden aria-labelledby="cgCamH">
+        <div class="cg-sec-h"><h2 id="cgCamH">Kameraer</h2><small id="cgCamMeta"></small><button class="cg-more" id="cgCamAll" type="button" data-cg="cams">Alle<svg viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></button></div>
+        <div class="hero-cards cg-cams">
+          <div class="cam-card cg-cam h-cam-live" id="heroCam" hidden role="button" tabindex="0" aria-label="Åbn kameraer">
+            <div class="hc-img"><img id="heroCamImg" alt=""><video id="heroCamVideo" muted playsinline autoplay disablepictureinpicture></video></div>
+            <div class="hc-label" id="heroCamLabel"></div>
+          </div>
+          <div class="cam-card cg-cam cam2" id="heroCam2" hidden role="button" tabindex="0" aria-label="Åbn kameraer">
+            <div class="hc-img"><img id="heroCam2Img" alt=""><video id="heroCam2Video" muted playsinline autoplay disablepictureinpicture></video></div>
+            <div class="hc-label" id="heroCam2Label"></div>
+          </div>
+          <div class="h-stills" id="cgStills"></div>
+        </div>
+        <div class="hero-dots" id="heroDots" aria-hidden="true"></div>
+      </section>
+      <!-- The car, only while it charges, has a charging plan or drives (bil.js) -->
+      <div id="cgCarLive" hidden></div>
+      <!-- Scener | Sikkerhed: a .cg-pair when both have the same number of tile rows (home.js toggles .cg-pair), else stacked -->
+      <div class="cg-sec h-duo" id="cgDuo">
+        <section class="h-duo-s" id="cgQuick" hidden aria-label="Scener"></section>
+        <section class="h-duo-s" id="cgSecu" hidden aria-label="Sikkerhed"></section>
+      </div>
+      <!-- Strømpris | Rum | Varme | Forbrug: one page at a time (home.js drawSwitch – tabs in the head, a swipe on touch, the price first) -->
+      <section class="cg-sec h-sw" id="cgSwitch" hidden aria-label="Strømpris, rum, varme og forbrug">
+        <div class="cg-sec-h h-sw-h" id="cgSwHead"></div>
+        <div class="h-sw-pages" id="cgSwPages">
+          <div class="h-sw-p" id="cgSwP-price" role="tabpanel" aria-labelledby="cgSwT-price" hidden></div>
+          <div class="h-sw-p" id="cgRooms" role="tabpanel" aria-labelledby="cgSwT-rooms" hidden></div>
+          <div class="h-sw-p" id="cgSwP-heat" role="tabpanel" aria-labelledby="cgSwT-heat" hidden></div>
+          <div class="h-sw-p" id="cgSwP-use" role="tabpanel" aria-labelledby="cgSwT-use" hidden></div>
+          <div class="h-sw-p" id="cgSwP-heatuse" role="tabpanel" aria-labelledby="cgSwT-heatuse" hidden></div>
+        </div>
+      </section>
+      <section class="cg-sec h-today" id="cgToday" aria-labelledby="cgTodayH">
+        <div class="cg-sec-h"><h2 id="cgTodayH">I dag</h2></div>
+        <p class="cg-quiet h-noag" id="cgNoAgenda" hidden>Ingen aftaler de næste dage</p>
+        <div class="h-today-g">
+          <div class="h-ag"><button class="agenda-card" id="agenda" hidden aria-label="Åbn kalender"></button></div>
+          <div class="h-wx"><div class="weather-card" id="weather" hidden></div><div class="h-wxc" id="cgWxCard"></div></div>
+          <div class="h-car"><div class="h-carl" id="cgCarLine"></div><section class="car-strip" id="carStrip" hidden aria-label="Bil og opladning"></section></div>
+        </div>
+      </section>
+      <section class="family-strip" id="familyStrip" hidden></section>
+      <section class="now-strip" id="nowStrip" hidden aria-label="Afspiller nu"></section>
+      <section class="cg-sec" id="cgServer" hidden aria-labelledby="cgServerH">
+        <div class="cg-sec-h"><h2 id="cgServerH">Server</h2></div>
+        <div class="h-srv" id="kpis" aria-label="Server"></div>
+      </section>
+      <section class="cg-sec" id="cgFavs" aria-labelledby="cgFavH">
+        <div class="cg-sec-h"><h2 id="cgFavH">Favoritter</h2><small id="favMeta"></small></div>
+        <div class="cg-apps" id="cgApps"></div>
+        <div class="cards" id="favorites" hidden></div>
+        <p class="fav-empty cg-quiet" id="favEmpty" hidden>Ingen favoritter endnu – tryk på stjernen ved en tjeneste under Tjenester, så står den her.</p>
+      </section>
+    </div>
+
+    <!-- AREA services (js/services.js, css/services.css): category, Problemer and search results. -->
+    <div id="listView" hidden>
+      <div class="list-head" id="listHead"></div>
+      <div id="groups"></div>
+      <p class="empty" id="emptyState" hidden>Ingen tjenester matcher søgningen.</p>
+    </div>
+
+    <!-- AREA tools-ops (css/tools-ops.css): Opdateringer (engine: renderUpdates). -->
+    <div id="updatesView" class="updates-view" hidden></div>
+
+    <!-- AREA tools-house / tools-ops (js/tools-house.js, js/tools-ops.js): the 12 tool pages (engine: renderTool; data-page = the page key). -->
+    <div id="toolView" class="tool-view" hidden></div>
+
+    <!-- Musik: the music card (public/music.js). Full width, no page head. Frame: overlays.css. -->
+    <div id="musicView" class="music-view" hidden></div>
+
+    <footer class="cg-foot foot" id="foot"></footer>
+  </main>
+
+  <!-- AREA overlays: an app shown inside Kontrolrum (engine: buildApp). -->
+  <section class="app-view" id="appView" hidden></section>
+
+  <!-- The same five words as the dock (Kiosk, tablet portrait) / tab bar (phone). Rendered by nav.js. The id stays
+       #tabBar: the engine measures it for the music card (musicBottom). -->
+  <nav class="cg-tabs" id="tabBar" aria-label="Primær"></nav>
+  <!-- Now playing strip above the dock (SPEC D12; same markup as #cgNp; BOTTOM-NAV). Its height is reserved by --np-h. -->
+  <div class="cg-npbar" id="cgNpStrip" role="region" aria-label="Afspiller nu" hidden></div>
+
+  <!-- AREA services: the detail ("opslag"). .drawer-panel is the single scroller. -->
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-scrim" data-close></div>
+    <div class="drawer-panel" tabindex="-1" role="dialog" aria-labelledby="drawerTitle">
+      <div id="drawerBody"></div>
+    </div>
+  </aside>
+
+  <!-- AREA overlays: dialogs (settings, calendar, cameras, price). -->
+  <div class="modal" id="modal" hidden>
+    <div class="modal-scrim" data-close></div>
+    <div class="modal-panel" role="dialog" aria-modal="true">
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <!-- Elements of the classic shell that the engine binds listeners to or writes into. The new shell does not show
+       them (the bar, the menus and the account popover replace them); they only keep the engine free of null errors.
+       Do not remove an id from here without checking app.js. -->
+  <div id="cgStubs" hidden aria-hidden="true">
+    <aside id="sidebar"><nav id="sideNav"></nav></aside>
+    <button id="collapseBtn" type="button" tabindex="-1"></button>
+    <button id="searchBtn" type="button" tabindex="-1"></button>
+    <input id="search" type="search" tabindex="-1" autocomplete="off">
+    <header id="mbar"><b id="mbarTitle"></b><div id="barChips"></div></header>
+    <input id="msearch" type="search" tabindex="-1" autocomplete="off">
+    <button id="msearchBtn" type="button" tabindex="-1"></button>
+    <button id="msearchClear" type="button" tabindex="-1"></button>
+    <button id="userBtn" type="button" tabindex="-1"></button>
+    <button id="mUserBtn" type="button" tabindex="-1"></button>
+    <button id="themeBtn" type="button" tabindex="-1"></button>
+    <button id="settingsBtn" type="button" tabindex="-1"></button>
+    <button id="mSettingsBtn" type="button" tabindex="-1"></button>
+  </div>
+
+  <script type="module" src="/ny/js/cg.js"></script>
+</body>
+</html>

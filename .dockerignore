@@ -1,0 +1,6 @@
+data
+.git
+tools
+unraid
+*.md
+!THIRD-PARTY-NOTICES.md

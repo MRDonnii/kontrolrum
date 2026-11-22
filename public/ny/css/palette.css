@@ -1,0 +1,159 @@
+/* Kontrolrum "ny" (Concierge) · palette.css – AREA: what is INSIDE the palette (#cgPal). Owner: the palette engineer.
+   The glass frame (scrim, box, input row, Esc button) is shell.css; js/palette.js fills #palBody and appends #palFoot to the box.
+   Idle: .pal-tgs (Problemer / Opdateringer targets) · .pal-q (quick row) · .pal-cols > .pal-col (Huset, Tjenester, Drift).
+   Typed: .pal-res groups. Every selectable thing carries aria-selected (the keyboard's / pointer's current one) and aria-current
+   (the page you are on). Regimes: BASE = desktop + tablet landscape (field on top), DOCK + PHONE = field and results at the
+   bottom, in the thumb's reach (SPEC / judge-use), the quick row sticks above the field. Tokens only – no new surface. */
+
+/* ---------- scrim: darker + blurred where the palette sits over the page (dock, phone) ---------- */
+#cgPal .cg-pal-scrim{background:var(--scrim-menu)}
+@media (max-width:1279px) and (hover:none),(max-width:999px){#cgPal .cg-pal-scrim{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}}
+/* focus ring only for the keyboard (a pointer-opened palette must not draw one) */
+#cgPal :focus:not(:focus-visible){outline:0}
+
+/* ---------- the body ---------- */
+#cgPal .cg-pal-body{display:flex;flex-direction:column;padding:16px 18px 14px;scrollbar-width:thin}
+#cgPal .cg-pal-body>*{flex:none}
+
+/* ---------- targets: Problemer / Opdateringer ---------- */
+#cgPal .pal-tgs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#cgPal .pal-tg{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px;width:100%;min-height:max(64px,calc(var(--tap) + 20px));padding:10px 18px 10px 16px;text-align:left;
+  background:var(--tile-bg);border:1px solid var(--tile-line);border-radius:var(--r-tile);box-shadow:var(--tile-shadow);
+  transition:background-color var(--t-fast),border-color var(--t-fast),transform var(--t-fast) var(--ease)}
+#cgPal .pal-tg-n{display:grid;place-items:center;min-width:44px;font:720 30px/1.05 var(--sans);font-variant-numeric:tabular-nums;color:var(--tx);letter-spacing:-.01em}
+#cgPal .pal-tg-n svg{width:26px;height:26px;color:var(--good)}
+#cgPal .pal-tg .pal-t b{font-size:15px}
+#cgPal .pal-tg .pal-t i{font-size:13px;color:var(--tx-2)}
+#cgPal .pal-tg.crit{background:var(--crit-soft);border-color:var(--crit-line)} #cgPal .pal-tg.crit .pal-tg-n{color:var(--crit)}
+#cgPal .pal-tg.warn{background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 42%,transparent)} #cgPal .pal-tg.warn .pal-tg-n{color:var(--warn)}
+#cgPal .pal-go{width:18px;height:18px;color:var(--tx-3);transition:transform var(--t-fast) var(--ease),color var(--t-fast)}
+#cgPal .pal-tg[aria-selected=true] .pal-go{transform:translateX(3px);color:var(--tint-tx)}
+
+/* ---------- quick row: compact tiles that share the row's width (they scroll only when they cannot fit) ---------- */
+#cgPal .pal-q{margin-top:12px}
+#cgPal .pal-q-in{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);gap:8px;min-width:0;overflow-x:auto;scrollbar-width:none}
+#cgPal .pal-q-in::-webkit-scrollbar{display:none}
+#cgPal .pal-qc{display:grid;grid-template-columns:30px auto;align-items:center;gap:9px;min-height:56px;padding:8px 12px 8px 9px;border-radius:16px;text-align:left;
+  background:var(--tile-bg);border:1px solid var(--tile-line);box-shadow:var(--tile-shadow);color:var(--tx);white-space:nowrap;
+  transition:background-color var(--t-fast),border-color var(--t-fast),transform var(--t-fast) var(--ease)}
+#cgPal .pal-qc .pal-ic{width:30px;height:30px}
+#cgPal .pal-qc .pal-t b{font:600 14.5px/1.2 var(--sans)}
+#cgPal .pal-qc .pal-t i{font:400 var(--fs-small)/1.2 var(--sans);font-style:normal;color:var(--tx-3);font-variant-numeric:tabular-nums}
+#cgPal .pal-qc[aria-selected=true]{background:var(--ctl-bg-h)}
+
+/* ---------- the map: three grouped lists of the same height ---------- */
+#cgPal .pal-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch;margin-top:12px}
+#cgPal .pal-col,#cgPal .pal-res{padding:4px 6px 8px;background:var(--plate-bg);border:1px solid var(--plate-line);border-radius:var(--r-plate);min-width:0}
+#cgPal .pal-col h4,#cgPal .pal-res h4{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 2px;padding:10px 10px 9px;border-bottom:1px solid var(--line);
+  font:650 17px/1.1 var(--sans);letter-spacing:-.01em;text-transform:none;color:var(--tx)}
+#cgPal .pal-col h4 small,#cgPal .pal-res h4 small{font:400 var(--fs-small)/1 var(--sans);letter-spacing:0;color:var(--tx-3);white-space:nowrap}
+#cgPal .pal-col h4 small.crit{color:var(--crit)}
+
+/* one column only (the family view): its rows spread over the width instead of leaving it empty */
+#cgPal .pal-cols.solo .pal-col{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:22px}
+#cgPal .pal-cols.solo .pal-col h4{grid-column:1/-1}
+
+/* ---------- a row (page, category, action, room, service) ---------- */
+#cgPal .pal-i{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:max(40px,var(--tap));padding:6px 12px;border-radius:12px;text-align:left;color:var(--tx);
+  transition:background-color var(--t-fast),transform var(--t-fast) var(--ease)}
+#cgPal .pal-ic{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--c,var(--k-neutral));color:var(--c-ink,#fff)}
+#cgPal .pal-ic>svg{width:16px;height:16px;stroke-width:2}
+#cgPal .pal-t{display:grid;min-width:0;gap:1px}
+#cgPal .pal-t b{font:500 14.5px/1.25 var(--sans);color:var(--tx);overflow-wrap:anywhere}
+#cgPal .pal-t i{font:400 var(--fs-small)/1.25 var(--sans);font-style:normal;color:var(--tx-3);overflow-wrap:anywhere}
+#cgPal .pal-i small,#cgPal .pal-tg small{min-width:0;max-width:11em;font:400 var(--fs-small)/1.2 var(--sans);color:var(--tx-3);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#cgPal .pal-i small.crit{color:var(--crit)} #cgPal .pal-i small.warn{color:var(--warn)}
+#cgPal .pal-i[aria-current=page] .pal-t b::after{content:'';display:inline-block;width:6px;height:6px;margin:0 0 2px 9px;border-radius:50%;background:var(--tint);vertical-align:middle}
+#cgPal .pal-i[aria-selected=true]{background:var(--ctl-bg)}
+#cgPal .pal-i:active,#cgPal .pal-tg:active,#cgPal .pal-qc:active{transform:scale(.985)}
+/* a service: its own icon on a small rounded tile */
+#cgPal .pal-i.is-svc .pal-ic{width:32px;height:32px;border-radius:0;background:none}
+#cgPal .pal-i.is-svc{grid-template-columns:32px minmax(0,1fr) auto;min-height:max(52px,var(--tap))}
+#cgPal .pal-i.is-svc .pal-ic img,#cgPal .pal-i.is-svc .pal-ic .mono{width:32px;height:32px;padding:5px;object-fit:contain;border-radius:9px;background:var(--tile-bg);border:1px solid var(--tile-line);box-shadow:var(--tile-shadow)}
+#cgPal .pal-i.is-svc .pal-ic .mono{display:grid;place-items:center;padding:0;font:600 13px/1 var(--sans);color:#fff;border:0}
+#cgPal .pal-ext svg{width:14px;height:14px;color:var(--tx-3)}
+
+/* ---------- typed results ---------- */
+#cgPal .pal-res+.pal-res{margin-top:12px}
+#cgPal .pal-empty{display:grid;gap:6px;padding:30px 14px 26px;text-align:center;color:var(--tx-2)}
+#cgPal .pal-empty b{font:650 19px/1.2 var(--sans);color:var(--tx);overflow-wrap:anywhere}
+#cgPal .pal-empty span{font-size:var(--fs-body)}
+
+/* ---------- footer: keys and the highlighted row's full line ---------- */
+#cgPal .pal-foot{display:flex;align-items:center;justify-content:space-between;gap:20px;flex:none;min-height:46px;padding:9px 22px;border-top:1px solid var(--line);font:400 var(--fs-small)/1.3 var(--sans);color:var(--tx-3)}
+#cgPal .pal-keys{display:flex;align-items:center;gap:6px;white-space:nowrap}
+#cgPal .pal-keys kbd{margin-left:6px;margin-right:0}
+#cgPal .pal-keys kbd:first-child{margin-left:0}
+#cgPal .pal-keys kbd+kbd{margin-left:2px}
+#cgPal .pal-hint{min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (hover:none){#cgPal .pal-foot{display:none}}
+
+/* ---------- tablet landscape: three columns still fit, rows get touch size from --tap ---------- */
+@media (min-width:1000px) and (max-width:1279px) and (orientation:landscape){
+  #cgPal .cg-pal-body{padding:16px 14px 12px}
+  #cgPal .pal-cols{column-gap:14px}
+  #cgPal .pal-i small{max-width:8.5em}
+}
+@media (min-width:1280px) and (pointer:coarse){#cgPal .pal-i{min-height:var(--tap)}}
+@media (max-width:1279px){#cgPal .pal-t b{font-size:15.5px} #cgPal .pal-t i,#cgPal .pal-i small,#cgPal .pal-foot{font-size:14px}}
+
+/* ---------- DOCK (Kiosk, tablet portrait) and PHONE: the field and the results sit at the bottom, in reach of the thumb.
+   The box is anchored above the dock (or the soft keyboard); the quick row sticks directly above the field.
+   FINGERS ONLY (foundation, 2026-11-11, CONTRACT §6): on a portrait monitor with a mouse the palette is the desktop one. ---------- */
+@media (min-width:600px) and (max-width:999px), (min-width:1000px) and (max-width:1279px) and (orientation:portrait) and (hover:none), (min-width:1000px) and (max-width:1279px) and (orientation:portrait) and (any-pointer:coarse){
+  #cgPal .cg-pal-box{top:auto;bottom:calc(max(var(--tabs),var(--kb,0px)) + 14px);max-height:calc(100dvh - var(--safe-t) - 30px - max(var(--tabs),var(--kb,0px)) - 14px)}
+  #cgPal .cg-pal-in{order:2;border-bottom:0;border-top:1px solid var(--line)}
+  #cgPal .cg-pal-body{order:1;padding:12px 12px 4px}
+  #cgPal .cg-pal-body>:first-child{margin-top:auto}
+  #cgPal .pal-foot{order:3}
+  #cgPal .pal-cols{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px;column-gap:18px}
+  #cgPal .pal-col:last-child{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}
+  #cgPal .pal-col:last-child h4{grid-column:1/-1}
+  #cgPal .pal-q{order:9;position:sticky;bottom:0;z-index:2;margin:8px -12px 0;padding:10px 12px 10px;background:var(--bg-2);border-top:1px solid var(--line)}
+  #cgPal .pal-cols{order:2} #cgPal .pal-tgs{order:1}
+  #cgPal .pal-qc{min-height:60px}
+  #cgPal .pal-i{min-height:var(--tap)}
+  #cgPal .pal-i small,#cgPal .pal-tg small{max-width:10em}
+}
+@media (min-width:600px) and (max-width:899px){#cgPal .pal-cols.solo .pal-col{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:900px) and (max-width:999px),(min-width:1000px) and (max-width:1279px) and (orientation:portrait){
+  #cgPal .pal-cols{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:16px}
+  #cgPal .pal-col:last-child:not(:only-child){grid-column:auto;display:block}
+}
+@media (max-width:599px){
+  /* an iOS sheet: it stops short of the status bar (rounded top + grabber), so its first row never sits on the screen's edge */
+  #cgPal .cg-pal-box{top:calc(var(--vv-top,0px) + var(--safe-t) + 12px);bottom:var(--kb,0px);height:auto;max-height:none;padding-top:0;border-radius:var(--r-sheet) var(--r-sheet) 0 0}
+  #cgPal .cg-pal-box::before{content:'';flex:none;align-self:center;width:36px;height:5px;margin:8px 0 0;border-radius:3px;background:var(--line-2)}
+  #cgPal .cg-pal-box:not(.has-kb) .cg-pal-in{padding-bottom:var(--safe-b);height:auto;min-height:calc(62px + var(--safe-b))}
+  #cgPal .cg-pal-in{order:2;height:auto;min-height:62px;border-bottom:0;border-top:1px solid var(--line)}
+  #cgPal .cg-pal-body{order:1;flex:1 1 auto;min-height:0;padding:10px 10px 0}
+  #cgPal .cg-pal-body>:first-child{margin-top:auto}
+  #cgPal .pal-tgs{gap:8px}
+  /* two tiles side by side: the subtext keeps to ONE line ("2 nede · 2 / advarsler" wrapped) – the arrow's empty track and
+     its gap go (it is hidden here), the figure's box is as wide as the figure, and palette.js gives the tile a short sub */
+  #cgPal .pal-tg{grid-template-columns:auto minmax(0,1fr);gap:10px;padding:8px 10px}
+  #cgPal .pal-tg-n{min-width:26px;font-size:32px}
+  #cgPal .pal-tg .pal-go{display:none}
+  #cgPal .pal-tg .pal-t b{font-size:14.5px}
+  #cgPal .pal-tg .pal-t i{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #cgPal .pal-cols{grid-template-columns:minmax(0,1fr);row-gap:14px;margin-top:12px}
+  #cgPal .pal-col:last-child,#cgPal .pal-cols.solo .pal-col{grid-column:auto;display:block}
+  #cgPal .pal-q{order:9;position:sticky;bottom:0;z-index:2;margin:8px -10px 0;padding:10px;gap:0;background:var(--bg-2);border-top:1px solid var(--line)}
+  #cgPal .pal-q-in{gap:8px;margin:0 -10px;padding:0 10px;-webkit-overflow-scrolling:touch;grid-auto-columns:minmax(max-content,1fr)}
+  #cgPal .pal-qc{min-height:52px;grid-template-columns:28px auto;gap:8px;padding:6px 12px 6px 8px} #cgPal .pal-qc .pal-ic{width:28px;height:28px}
+  #cgPal .pal-cols{order:2} #cgPal .pal-tgs{order:1}
+  #cgPal .pal-i{min-height:48px;padding:6px 10px;grid-template-columns:24px minmax(0,1fr) auto}
+  #cgPal .pal-i.is-svc{min-height:56px;grid-template-columns:32px minmax(0,1fr) auto}
+  #cgPal .pal-t b{font-size:15.5px}
+  #cgPal .pal-t i{font-size:13px}
+  #cgPal .pal-col h4,#cgPal .pal-res h4{font-size:21px;padding:4px 10px 9px}
+  #cgPal .pal-i small{max-width:13em;font-size:13px}   /* "639 W · 2,77 kr/kWh" whole, not cut */
+}
+@media (prefers-reduced-motion:reduce){#cgPal .pal-i,#cgPal .pal-tg,#cgPal .pal-qc,#cgPal .pal-go{transition:none}}
+
+/* phone: a glass sheet, not an opaque screen – a short result list leaves the blurred page above it instead of a blank grey area */
+@media (max-width:599px){
+  #cgPal .cg-pal-box{background:color-mix(in srgb,var(--bg-2) 70%,transparent);-webkit-backdrop-filter:blur(26px) saturate(1.4);backdrop-filter:blur(26px) saturate(1.4)}
+}
+#cgPal .pal-i.is-lamp.off .pal-ic{opacity:.5;filter:saturate(.5)}
+#cgPal .pal-i.is-lamp{min-height:max(52px,var(--tap))}

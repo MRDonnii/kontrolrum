@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<!-- Enkel Unraid-skabelon til en ny installation: almindeligt bridge-netværk, image fra ghcr.io. (my-Kontrolrum.xml er
+     den avancerede opsætning med egen LAN-IP og bruges af tools/deploy.sh.) -->
+<Container version="2">
+  <Name>Kontrolrum</Name>
+  <Repository>ghcr.io/mrdonnii/kontrolrum:latest</Repository>
+  <Registry>https://github.com/MRDonnii/kontrolrum/pkgs/container/kontrolrum</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/MRDonnii/kontrolrum/issues</Support>
+  <Project>https://github.com/MRDonnii/kontrolrum</Project>
+  <Overview>Kontrolrum – overblik over tjenester, servere og Home Assistant på ét sted. Åbn WebUI, opret administratoren og følg den første opsætning; alt andet sættes op under Indstillinger.</Overview>
+  <Category>Tools: HomeAutomation:</Category>
+  <WebUI>http://[IP]:[PORT:8470]/</WebUI>
+  <TemplateURL/>
+  <Icon>https://raw.githubusercontent.com/MRDonnii/kontrolrum/main/public/icon-192.png</Icon>
+  <ExtraParams>--restart unless-stopped</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires/>
+  <Config Name="WebUI" Target="8470" Default="8470" Mode="tcp" Description="Kontrolrums side" Type="Port" Display="always" Required="true" Mask="false">8470</Config>
+  <Config Name="Auto-login porte" Target="8480-8519" Default="8480-8519" Mode="tcp" Description="Én port pr. tjeneste med automatisk login" Type="Port" Display="always" Required="false" Mask="false">8480-8519</Config>
+  <Config Name="PROXY_PORTS" Target="PROXY_PORTS" Default="8480-8519" Mode="" Description="Skal matche portene ovenfor" Type="Variable" Display="advanced" Required="false" Mask="false">8480-8519</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/kontrolrum/data" Mode="rw" Description="Indstillinger, brugere og nøgler (tag backup af den)" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/kontrolrum/data</Config>
+  <Config Name="Backup (læses)" Target="/backup" Default="/mnt/user/backup" Mode="ro" Description="Valgfri: siden Backup ser, hvor gamle backups er" Type="Path" Display="always" Required="false" Mask="false">/mnt/user/backup</Config>
+  <Config Name="TZ" Target="TZ" Default="Europe/Copenhagen" Mode="" Description="Tidszone" Type="Variable" Display="advanced" Required="false" Mask="false">Europe/Copenhagen</Config>
+</Container>

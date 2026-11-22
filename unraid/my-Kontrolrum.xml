@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>Kontrolrum</Name>
+  <Repository>kontrolrum:latest</Repository>
+  <Registry>https://github.com/MRDonnii/kontrolrum/pkgs/container/kontrolrum</Registry>
+  <Network>a-kontrolrum</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support/>
+  <Project/>
+  <Overview>Kontrolrum – overblik over alle tjenester, servere og Home Assistant. Image fra ghcr.io (privat, bygget af GitHub Actions).</Overview>
+  <Category>Tools:</Category>
+  <WebUI>http://kontrolrum.local/</WebUI>
+  <TemplateURL/>
+  <Icon>http://192.168.1.10:8470/icon.png</Icon>
+  <ExtraParams>--restart unless-stopped --network a-kontrolrum --network name=br0,ip=192.168.1.20,gw-priority=-1 --cap-add NET_ADMIN --sysctl net.ipv4.ip_unprivileged_port_start=0</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires/>
+  <Config Name="WebUI" Target="8470" Default="8470" Mode="tcp" Description="Web" Type="Port" Display="always" Required="true" Mask="false">8470</Config>
+  <Config Name="Auto-login porte" Target="8480-8519" Default="8480-8519" Mode="tcp" Description="Én port pr. tjeneste med automatisk login" Type="Port" Display="always" Required="false" Mask="false">8480-8519</Config>
+  <Config Name="PROXY_PORTS" Target="PROXY_PORTS" Default="8480-8519" Mode="" Description="Skal matche portene ovenfor" Type="Variable" Display="advanced" Required="false" Mask="false">8480-8519</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/kontrolrum/data" Mode="rw" Description="Katalog, indstillinger og nøgler" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/kontrolrum/data</Config>
+  <Config Name="Backup (læses)" Target="/backup" Default="/mnt/user/backup" Mode="ro" Description="Backup-siden ser hvor gamle backups og database-dumps er" Type="Path" Display="always" Required="false" Mask="false">/mnt/user/backup</Config>
+  <Config Name="HOST_ROUTE" Target="HOST_ROUTE" Default="192.168.1.10 via 172.31.250.1" Mode="" Description="Vej til Unraid-værten via bridge (nødvendig med egen LAN-IP)" Type="Variable" Display="advanced" Required="false" Mask="false">192.168.1.10 via 172.31.250.1</Config>
+  <Config Name="EXTRA_PORTS" Target="EXTRA_PORTS" Default="80" Mode="" Description="Ekstra port på egen LAN-IP" Type="Variable" Display="advanced" Required="false" Mask="false">80</Config>
+  <Config Name="HTTPS_PORT" Target="HTTPS_PORT" Default="443" Mode="" Description="Port for https på 192.168.1.20 (kontrolrum.local)" Type="Variable" Display="advanced" Required="false" Mask="false">443</Config>
+  <Config Name="TZ" Target="TZ" Default="Europe/Copenhagen" Mode="" Description="" Type="Variable" Display="advanced" Required="false" Mask="false">Europe/Copenhagen</Config>
+</Container>

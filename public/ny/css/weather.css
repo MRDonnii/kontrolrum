@@ -1,0 +1,287 @@
+/* Kontrolrum "ny" · weather.css – the Vejr page (#toolView[data-page=weather]) and the weather card on Overblik (.wxc).
+   Owner: Claude AI (2026-11-11). The sky (.wsky) is shared: a phase (p-day / p-golden / p-dusk / p-night from the sun's
+   elevation) and a kind (k-clear / part / grey / fog / rain / pour / snow / storm). Motion is transform/opacity only
+   (composited – the wall Kiosk's GPU), and none at all with prefers-reduced-motion. Text on the sky is always white. */
+
+/* ---------- the sky ---------- */
+.wsky{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;border-radius:inherit;background:var(--sky);container-type:inline-size}
+.wsky>.ws-defs{position:absolute;width:0;height:0;overflow:hidden}
+/* legibility: a soft veil over the sky where the text sits (left and bottom), above the clouds and below the text – white text
+   on a white cumulus was close to invisible ("· L 1° · ved huset 5°", the card's hour labels) */
+.wsky::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(8,14,32,.34) 0%,rgba(8,14,32,.14) 46%,rgba(8,14,32,0) 72%),linear-gradient(0deg,rgba(8,14,32,.26) 0%,rgba(8,14,32,0) 48%)}
+.wsky.p-day{--sky:linear-gradient(170deg,#2a78d2 0%,#559fe6 52%,#8ac1f0 100%)}
+.wsky.p-golden{--sky:linear-gradient(175deg,#33509a 0%,#86689f 48%,#df977a 82%,#f0bf8a 100%)}
+.wsky.p-dusk{--sky:linear-gradient(175deg,#121842 0%,#332e6b 55%,#7a4d7e 100%)}
+.wsky.p-night{--sky:linear-gradient(175deg,#050918 0%,#0c1434 55%,#17254b 100%)}
+.wsky.p-day:is(.k-grey,.k-rain,.k-pour,.k-snow,.k-storm,.k-fog){--sky:linear-gradient(175deg,#4b5e75 0%,#6f8399 60%,#91a1b4 100%)}
+.wsky.p-golden:is(.k-grey,.k-rain,.k-pour,.k-snow,.k-storm,.k-fog){--sky:linear-gradient(175deg,#3b4564 0%,#6b677e 60%,#968790 100%)}
+.wsky.p-dusk:is(.k-grey,.k-rain,.k-pour,.k-snow,.k-storm,.k-fog){--sky:linear-gradient(175deg,#181d31 0%,#2d3247 60%,#47485e 100%)}
+.wsky.p-night:is(.k-grey,.k-rain,.k-pour,.k-snow,.k-storm,.k-fog){--sky:linear-gradient(175deg,#0a0e19 0%,#141a29 60%,#1f2737 100%)}
+.wsky>i{position:absolute;display:block}
+/* the sun: a bright core, a warm halo and a wide soft light (day); low and orange at golden hour; the moon's light at night */
+.ws-glow{inset:0;background:radial-gradient(circle at 82% 16%,rgba(255,253,240,1) 0,rgba(255,250,228,.98) 22px,rgba(255,232,170,.55) 34px,rgba(255,222,150,.2) 90px,rgba(255,222,150,.07) 180px,transparent 300px)}
+.p-golden>.ws-glow{background:radial-gradient(circle at 80% 62%,rgba(255,240,215,1) 0,rgba(255,214,160,.95) 20px,rgba(255,170,110,.5) 34px,rgba(255,150,100,.2) 110px,transparent 280px)}
+:is(.p-dusk,.p-night)>.ws-glow{background:radial-gradient(circle at 82% 14%,rgba(205,220,255,.16) 0,rgba(205,220,255,.06) 120px,transparent 260px)}
+.wsky:is(.k-grey,.k-rain,.k-pour,.k-snow,.k-storm,.k-fog)>.ws-glow{opacity:.25}
+.ws-stars{inset:0 0 30% 0;opacity:.85;animation:wsTw 6s ease-in-out infinite alternate;
+  background-image:radial-gradient(1.3px 1.3px at 8% 22%,#fff,transparent),radial-gradient(1px 1px at 19% 58%,#fff,transparent),radial-gradient(1.2px 1.2px at 31% 14%,#fff,transparent),
+    radial-gradient(1px 1px at 43% 40%,#fff,transparent),radial-gradient(1.4px 1.4px at 57% 9%,#fff,transparent),radial-gradient(1px 1px at 66% 47%,#fff,transparent),
+    radial-gradient(1.1px 1.1px at 78% 26%,#fff,transparent),radial-gradient(1px 1px at 91% 61%,#fff,transparent),radial-gradient(1.2px 1.2px at 51% 66%,#fff,transparent)}
+.ws-stars.s2{opacity:.55;animation-duration:8.5s;animation-delay:-3s;
+  background-image:radial-gradient(1px 1px at 13% 38%,#fff,transparent),radial-gradient(1.2px 1.2px at 25% 8%,#fff,transparent),radial-gradient(1px 1px at 38% 70%,#fff,transparent),
+    radial-gradient(1px 1px at 61% 30%,#fff,transparent),radial-gradient(1.3px 1.3px at 72% 66%,#fff,transparent),radial-gradient(1px 1px at 86% 12%,#fff,transparent),radial-gradient(1px 1px at 96% 40%,#fff,transparent)}
+/* a cloud: an SVG cumulus (weather.js SHAPES/TONES) sailing from beyond the left edge to beyond the right, slowly */
+.wsky>.ws-cl{left:0;top:var(--y);width:var(--w);min-width:120px;opacity:var(--o);will-change:transform;animation:wsSail var(--d) linear infinite;animation-delay:var(--dl);filter:drop-shadow(0 6px 10px rgba(10,20,40,.12))}
+.wsky>.ws-cl>svg{display:block;width:100%;height:auto;overflow:visible}
+.wsky svg :is(circle,ellipse,path){stroke:none}
+:is(.p-dusk,.p-night)>.ws-cl{filter:none}
+@keyframes wsSail{from{transform:translateX(-105%)}to{transform:translateX(calc(100cqw + 5%))}}
+/* overcast: a deck of cloud over the top of the sky, the sailing clouds in front of it */
+.ws-deck{left:-5%;right:-5%;top:-18%;height:62%;border-radius:0 0 50% 50%/0 0 30% 30%;background:linear-gradient(180deg,var(--deck,rgba(150,160,175,.75)) 0%,var(--deck,rgba(150,160,175,.75)) 35%,transparent 100%);filter:blur(10px)}
+.p-day>.ws-deck{--deck:rgba(170,180,194,.7)} .p-golden>.ws-deck{--deck:rgba(150,140,155,.7)}
+:is(.p-dusk,.p-night)>.ws-deck{--deck:rgba(28,33,46,.85)}
+.wsky:is(.k-rain,.k-pour,.k-storm)>.ws-deck{--deck:rgba(95,104,118,.85)}
+:is(.p-dusk,.p-night):is(.k-rain,.k-pour,.k-storm)>.ws-deck{--deck:rgba(20,24,34,.9)}
+.ws-rain{left:-10%;right:-10%;top:-90px;bottom:0;transform:rotate(9deg);will-change:transform;animation:wsRain .7s linear infinite;
+  background-image:radial-gradient(.9px 9px at 10% 20%,rgba(205,226,255,.6),transparent),radial-gradient(.9px 9px at 34% 64%,rgba(205,226,255,.6),transparent),
+    radial-gradient(.9px 9px at 58% 36%,rgba(205,226,255,.6),transparent),radial-gradient(.9px 9px at 82% 82%,rgba(205,226,255,.6),transparent);background-size:64px 90px}
+.ws-rain.r2{opacity:.7;animation-duration:.52s;background-size:46px 90px}
+.ws-snow{left:-10%;right:-10%;top:-80px;bottom:0;will-change:transform;animation:wsSnow 7s linear infinite;
+  background-image:radial-gradient(2px 2px at 12% 20%,#fff,transparent),radial-gradient(1.6px 1.6px at 46% 64%,#fff,transparent),radial-gradient(2.2px 2.2px at 78% 38%,#fff,transparent);background-size:80px 80px}
+.ws-snow.n2{opacity:.6;animation-duration:10s;background-size:56px 80px}
+.ws-fog{left:-25%;right:-25%;top:46%;height:30%;background:linear-gradient(90deg,transparent,rgba(232,236,242,.32) 30%,rgba(232,236,242,.32) 70%,transparent);border-radius:50%;will-change:transform;animation:wsDrift 34s ease-in-out infinite alternate}
+.ws-fog.f2{top:68%;opacity:.8;animation-duration:26s;animation-direction:alternate-reverse}
+.ws-flash{inset:0;background:#fff;opacity:0;animation:wsFlash 11s infinite}
+@keyframes wsTw{from{opacity:.35}to{opacity:.9}}
+@keyframes wsDrift{from{transform:translateX(-26px)}to{transform:translateX(26px)}}
+@keyframes wsRain{to{transform:rotate(9deg) translateY(90px)}}
+@keyframes wsSnow{to{transform:translate(20px,80px)}}
+@keyframes wsFlash{0%,92%,96%,100%{opacity:0}93%{opacity:.28}97%{opacity:.18}}
+@media (prefers-reduced-motion:reduce){.wsky>i{animation:none!important}}
+/* the living sky (wxsky.js) takes over from the CSS layers above as soon as it draws; they remain for a device without WebGL */
+.wsky>canvas.ws-gl{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .9s ease}
+.wsky.gl>i{display:none}
+/* real clouds are bright: a little more shade where the white text sits */
+.wsky.gl::after{background:linear-gradient(90deg,rgba(6,12,28,.5) 0%,rgba(6,12,28,.26) 42%,rgba(6,12,28,0) 74%),linear-gradient(0deg,rgba(6,12,28,.46) 0%,rgba(6,12,28,.1) 46%,rgba(6,12,28,0) 66%)}
+/* the card on Overblik has text across its whole width: an even shade over the sky, and a soft shadow behind every figure */
+.wxc .wsky.gl::after{background:linear-gradient(0deg,rgba(6,12,28,.56) 0%,rgba(6,12,28,.3) 55%,rgba(6,12,28,.2) 100%)}
+.wxc:has(.wsky.gl) .wxc-in{text-shadow:0 1px 3px rgba(4,10,24,.75),0 0 10px rgba(4,10,24,.35)}
+.wxc:has(.wsky.gl) .wxc-in svg{filter:drop-shadow(0 1px 2px rgba(4,10,24,.7))}
+
+/* the page's own drawings: fills and strokes are theirs (the app's icon rule strokes every svg shape with currentColor) */
+:is(.wv-moon,.wv-arc,.wt-comp,.wt-ring,.wt-gauge,.wg-svg) :is(path,circle,rect,line,polyline,text){stroke:none}
+.wt-comp text{fill:var(--tx-3)}
+
+/* ---------- the page ---------- */
+#toolView[data-page=weather] .wv-page>.cg-sec:first-child,#toolView[data-page=weather] .wv-page>.wv-hero{margin-top:0}
+#toolView[data-page=weather] .wv-s>.cg-sec-h{flex-wrap:wrap;row-gap:8px}
+#toolView[data-page=weather] .wv-seg{align-self:center;margin-left:auto;max-width:100%}
+.wv-seg .s{display:none}
+@media (max-width:560px){
+  #toolView[data-page=weather] .wt{min-height:150px;padding:14px}
+  #toolView[data-page=weather] .wt-v{font-size:var(--fs-fig-s)}
+  #toolView[data-page=weather] :is(.wt-comp,.wt-ring){width:64px;height:64px}
+  #toolView[data-page=weather] .wt-gauge{width:96px;height:54px}
+  /* three or more choices: the control is a full-width row under the title (iOS), every choice in view */
+  #toolView[data-page=weather] .wv-seg.wide{display:flex;flex:1 0 100%;margin-left:0}
+  #toolView[data-page=weather] .wv-seg.wide button{flex:1 1 auto;padding:0 8px}
+  .wv-seg .l{display:none} .wv-seg .s{display:inline}
+}
+/* the sky plate */
+.wv-hero{position:relative;overflow:hidden;min-height:300px;padding:clamp(18px,3vw,28px);border:0;color:#fff;background:#203a66}
+.wv-hero-in{position:relative;z-index:1;display:flex;flex-direction:column;gap:16px;min-height:inherit}
+.wv-hero-in,.wxc-in{text-shadow:0 1px 2px rgba(0,0,0,.38),0 0 14px rgba(0,0,0,.24)}
+.wv-hero-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.wv-hero-top>small{font:600 var(--fs-small)/1.2 var(--sans);color:rgba(255,255,255,.82);text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.wv-chips{display:flex;gap:6px;margin-left:auto}
+.wv-chip{padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.2);font:600 var(--fs-label)/1 var(--sans);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.wv-chip.warn{background:rgba(255,120,80,.85)}
+.wv-hero-main{flex:1;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 28px}
+.wv-now{min-width:0;text-shadow:0 1px 3px rgba(0,0,0,.2)}
+.wv-big{font:200 clamp(68px,10vw,108px)/.92 var(--sans);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.wv-cond{display:flex;align-items:center;gap:8px;margin-top:10px;font:600 clamp(18px,2vw,22px)/1.2 var(--sans)}
+.wv-cond svg{width:30px;height:30px}
+.wv-sub{margin-top:6px;font:500 var(--fs-body)/1.35 var(--sans);color:rgba(255,255,255,.88)}
+/* the sun or the moon: a frosted card like the rain strip below it, so its words read over the sun's glow */
+.wv-cel{display:flex;flex-direction:column;align-items:center;gap:8px;width:min(260px,100%);padding:14px 16px 16px;border-radius:16px;text-align:center;
+  background:rgba(0,0,0,.18);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.wv-arc{width:100%;max-width:200px;height:auto;aspect-ratio:2/1;overflow:visible}
+.wv-arc .arc-bg{fill:none;stroke:rgba(255,255,255,.35);stroke-width:2;stroke-dasharray:3 5}
+.wv-arc .arc-fg{fill:none;stroke:#ffe2a0;stroke-width:3;stroke-linecap:round}
+.wv-arc .arc-hz{stroke:rgba(255,255,255,.3);stroke-width:1}
+.wv-arc .arc-sun{fill:#ffe9b0;filter:drop-shadow(0 0 8px rgba(255,220,140,.9))}
+.wv-moon{width:76px;height:76px;filter:drop-shadow(0 0 16px rgba(210,225,255,.35))}
+.wv-moon .mn-dark{fill:rgba(255,255,255,.12)} .wv-moon .mn-lit{fill:#eef2ff}
+.wv-cel-t{display:grid;gap:3px}
+.wv-cel-t b{font:600 var(--fs-body)/1.25 var(--sans)} .wv-cel-t small{font-size:var(--fs-label);line-height:1.35;color:rgba(255,255,255,.86)}
+@media (max-width:560px){
+  /* a phone: the card is a row – the arc (or the moon) at the left, the words beside it */
+  .wv-cel{flex-direction:row;width:100%;gap:14px;padding:10px 14px;text-align:left}
+  .wv-arc{width:96px;flex:none}
+  .wv-moon{width:52px;height:52px;flex:none}
+}
+.wv-cast{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 18px;padding:12px 14px;border-radius:16px;background:rgba(0,0,0,.18);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.wv-cast>b{flex:1 1 220px;font:600 var(--fs-body)/1.35 var(--sans)}
+.wc-bars{flex:1 1 260px;display:flex;align-items:flex-end;gap:3px;height:44px;padding-bottom:14px}
+.wc-b{position:relative;flex:1;height:100%;display:flex;align-items:flex-end}
+.wc-b>i{width:100%;border-radius:3px 3px 1px 1px;background:#9fd0ff;opacity:var(--p,.8)}
+.wc-b>u{position:absolute;bottom:-15px;left:0;font:500 10.5px/1 var(--sans);text-decoration:none;color:rgba(255,255,255,.78)}
+.wv-warns{display:grid;gap:8px;margin-top:var(--sec-gap)}
+.wv-warn{display:grid;gap:3px}
+.wv-warn small{color:var(--tx-2)}
+
+/* Time for time: one column per hour; the curve is an SVG across the columns (its stroke never scales) */
+.wv-hours{padding:6px 0}
+/* 42 px an hour: 24 hours fit the Kiosk and the portrait monitor without scrolling; more scrolls, its open edge fades (weather.js
+   edges()), and a mouse gets a thin scrollbar */
+.wh-scroll{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.wh-scroll::-webkit-scrollbar{display:none}
+.wh-scroll.fr{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+.wh-scroll.fl{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px);mask-image:linear-gradient(90deg,transparent,#000 36px)}
+.wh-scroll.fl.fr{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
+@media (hover:hover) and (pointer:fine){
+  .wh-scroll{scrollbar-width:thin;scrollbar-color:var(--line-2) transparent;padding-bottom:4px}
+  .wh-scroll::-webkit-scrollbar{display:block;height:6px} .wh-scroll::-webkit-scrollbar-thumb{border-radius:3px;background:var(--line-2)}
+}
+.wh-track{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(42px,1fr));min-width:calc(var(--n) * 42px);height:212px}
+/* rows of a column: the hour 6–18 · the icon 26–50 · the temperatures 58–104 · the curve 74–144 (weather.js CURVE_TOP/CURVE_H) ·
+   the rain bar 148–188 · its mm 194–206 */
+.wh-curve{position:absolute;left:0;top:74px;width:100%;height:70px;overflow:visible;pointer-events:none;z-index:1}
+.wh-curve path{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.wh-c{position:relative;min-width:0}
+.wh-c.n{background:rgba(10,18,45,.16)}
+.wh-c.ns{border-radius:12px 0 0 12px} .wh-c.ne{border-radius:0 12px 12px 0} .wh-c.ns.ne{border-radius:12px}
+:root[data-theme=light] .wh-c.n{background:rgba(30,40,90,.06)}
+.wh-c.mid{border-left:1px dashed var(--line-2);border-top-left-radius:0;border-bottom-left-radius:0}
+.wh-h{position:absolute;top:6px;left:0;right:0;text-align:center;font:600 var(--fs-label)/1 var(--sans);color:var(--tx-3);white-space:nowrap}
+.wh-c:first-child .wh-h,.wh-c.mid .wh-h{color:var(--tx)}
+.wh-c>svg.wx{position:absolute;top:26px;left:50%;width:24px;height:24px;transform:translateX(-50%)}
+.wh-t{position:absolute;left:50%;z-index:2;transform:translateX(-50%);font:650 var(--fs-small)/1 var(--sans);font-variant-numeric:tabular-nums}
+.wh-r{position:absolute;left:50%;bottom:24px;width:12px;height:40px;transform:translateX(-50%);display:flex;align-items:flex-end}
+.wh-r>i{width:100%;border-radius:3px 3px 1px 1px;background:#5fa8f5}
+.wh-mm{position:absolute;bottom:6px;left:0;right:0;text-align:center;font:500 10.5px/1 var(--sans);color:#5fa8f5;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wh-mm.p{color:var(--tx-3)}                         /* no rain to measure, only its risk */
+
+/* 7 dage | Radar */
+.wv-pair{display:grid;gap:0 var(--masonry-gap);margin-top:var(--sec-gap)}
+.wv-pair>.cg-sec{margin-top:0;min-width:0}
+.wv-pair>.cg-sec+.cg-sec{margin-top:var(--sec-gap)}
+@media (min-width:1000px){.wv-pair{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}.wv-pair>.cg-sec+.cg-sec{margin-top:0}.wv-pair>.cg-sec{display:flex;flex-direction:column}.wv-pair>.cg-sec>.cg-plate{flex:1}}
+.wv-days{display:flex;flex-direction:column;padding-top:4px;padding-bottom:4px}
+.wv-days>.wd-r{flex:1 1 auto}
+.wd-r{display:grid;grid-template-columns:minmax(46px,64px) 56px 36px minmax(60px,1fr) 36px;align-items:center;gap:10px;min-height:48px;border-top:1px solid var(--line)}
+.wd-r:first-child{border-top:0}
+.wd-d{font:600 var(--fs-body)/1 var(--sans)}
+.wd-i{display:flex;align-items:center;gap:4px}
+.wd-i svg{width:24px;height:24px;flex:none}
+.wd-i small{font:600 10.5px/1 var(--sans);color:#5fa8f5}
+.wd-lo,.wd-hi{font:600 var(--fs-body)/1 var(--sans);font-variant-numeric:tabular-nums;text-align:right}
+.wd-lo{color:var(--tx-3)}
+.wd-bar{position:relative;height:6px;border-radius:3px;background:var(--well)}
+.wd-bar>i:first-child{position:absolute;top:0;bottom:0;border-radius:3px}
+.wd-now{position:absolute;top:50%;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--plate-bg),0 1px 3px rgba(0,0,0,.4);transform:translateY(-50%)}
+.wv-map{display:grid;gap:14px}
+/* the radar picture is square: letterboxed in its own dark ground, so the plate beside it (7 dage) only stretches a little */
+.wm-img{position:relative;display:block;border-radius:var(--r-img);overflow:hidden;background:#121820}
+.wm-img img{display:block;width:100%;max-height:340px;object-fit:contain}
+.wm-img small{position:absolute;left:10px;bottom:10px;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font:600 var(--fs-label)/1.2 var(--sans)}
+.wm-facts{display:grid;margin:0}
+.wm-facts>div,.wt-kv>div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;min-height:32px;padding:6px 0;border-top:1px solid var(--line)}
+.wm-facts dt,.wt-kv dt{font-size:var(--fs-small);color:var(--tx-3)}
+.wm-facts dd,.wt-kv dd{margin:0;font:600 var(--fs-small)/1.3 var(--sans);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.wt-kv dt{min-width:0;line-height:1.3}
+
+/* Lige nu: tiles that grow to fill their row */
+.wv-tiles{display:flex;flex-wrap:wrap;gap:var(--gap-tile)}
+.wt{flex:1 1 calc((100% - (var(--per,4) - 1) * var(--gap-tile)) / var(--per,4));min-width:0;display:flex;flex-direction:column;gap:8px;min-height:168px}
+.wt-h{display:flex;align-items:center;gap:6px;font:600 var(--fs-label)/1 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--tx-3)}
+.wt-h svg{width:15px;height:15px;flex:none}
+.wt-v{font:650 var(--fs-fig)/1 var(--sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.wt-v i{margin-left:5px;font:500 var(--fs-small)/1 var(--sans);font-style:normal;letter-spacing:0;color:var(--tx-2)}
+.wt-f{margin-top:auto;font-size:var(--fs-small);line-height:1.35;color:var(--tx-2)}
+/* the body: a drawing sits in the middle of the free height (no block of air under it), a list right under the figure */
+.wt-b{display:flex;flex-direction:column;margin-block:auto}
+.wt-b.top{margin-block:2px 0}
+.wt-b+.wt-f{margin-top:0}
+.wt-kv{display:grid;margin:2px 0 0}
+.wt-comp{align-self:center;width:84px;height:84px}
+.wt-comp .c-ring{fill:none;stroke:var(--line-2);stroke-width:1.5;stroke-dasharray:2 4}
+.wt-comp .c-l{font:600 9px var(--sans);fill:var(--tx-3);text-anchor:middle}
+.wt-comp .c-head{fill:var(--tint)} .wt-comp .c-tail{stroke:var(--tint);stroke-width:3;stroke-linecap:round}
+.wt-ring{align-self:center;width:72px;height:72px}
+.wt-ring .r-bg{fill:none;stroke:var(--well);stroke-width:7}
+.wt-ring .r-fg{fill:none;stroke:#5fa8f5;stroke-width:7;stroke-linecap:round}
+.wt-gauge{align-self:center;width:120px;height:66px}
+.wt-gauge .g-bg{fill:none;stroke:var(--well);stroke-width:7;stroke-linecap:round}
+.wt-gauge .g-fg{fill:none;stroke:var(--tint);stroke-width:7;stroke-linecap:round}
+.wt-gauge .g-dot{fill:var(--tx)}
+.wt-meter{display:block;height:6px;border-radius:3px;background:var(--well);overflow:hidden}
+.wt-meter>i{display:block;height:100%;border-radius:3px;background:var(--tint)}
+.wt-scale{display:block;height:6px;margin-top:10px;border-radius:3px;background:var(--well);overflow:hidden}
+.wt-scale>i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#94a3b8,#5fa8f5)}
+.wt-ticks{display:flex;justify-content:space-between;font-size:var(--fs-label);color:var(--tx-3)}
+.wt-uvbar{position:relative;display:block;height:6px;margin:6px 0;border-radius:3px;background:linear-gradient(90deg,#4ade80,#facc15 30%,#fb923c 55%,#ef4444 75%,#a855f7)}
+.wt-uvbar>i{position:absolute;top:50%;left:calc(5px + (100% - 10px) * var(--f,0));width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--plate-bg),0 1px 3px rgba(0,0,0,.4);transform:translateY(-50%)}
+.wt-layers{display:grid;gap:6px}
+.wt-layers>div{display:grid;grid-template-columns:48px 1fr 46px;align-items:center;gap:8px;font-size:var(--fs-label);color:var(--tx-3)}
+.wt-layers b{font-weight:600;color:var(--tx);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Grafer */
+.wg-plot{position:relative;height:250px;margin:24px 4px 28px 46px}
+.wg-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.wg-svg .wg-grid{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}
+.wg-svg .wg-now{stroke:var(--tx-3);stroke-width:1;stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
+.wg-line{fill:none;stroke-width:2.2;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.wg-line.m{stroke:var(--tx)} .wg-line.f{stroke:var(--tint);stroke-dasharray:6 5}
+.wg-line.g{stroke:#ffb86b} .wg-line.gf{stroke:#ffb86b;stroke-dasharray:6 5;opacity:.8}
+.wg-line.mf{stroke:var(--tx);stroke-dasharray:6 5;opacity:.75}
+.wg-band.b{fill:rgba(142,209,255,.2)}
+:root[data-theme=light] .wg-band.b{fill:rgba(40,120,220,.13)}
+.wg-bar.bm{fill:#5fa8f5} .wg-bar.bf{fill:rgba(95,168,245,.42)}
+.wg-y{position:absolute;left:-46px;width:40px;transform:translateY(-50%);text-align:right;font:500 var(--fs-label)/1 var(--sans);color:var(--tx-3);font-variant-numeric:tabular-nums}
+.wg-x{position:absolute;bottom:-20px;transform:translateX(-50%);font:500 var(--fs-label)/1 var(--sans);color:var(--tx-3);white-space:nowrap}
+.wg-now-l{position:absolute;top:-20px;transform:translateX(-50%);font:650 var(--fs-label)/1 var(--sans);color:var(--tx)}
+.wg-u{position:absolute;top:-20px;left:-46px;width:40px;text-align:right;font:600 var(--fs-label)/1 var(--sans);color:var(--tx-3)}
+.wg-leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:var(--fs-small);color:var(--tx-2)}
+.wg-leg span{display:inline-flex;align-items:center;gap:7px}
+.wg-leg i{width:14px;height:3px;border-radius:2px;background:var(--tx)}
+.wg-leg i.f{background:repeating-linear-gradient(90deg,var(--tint) 0 4px,transparent 4px 7px)} .wg-leg i.g,.wg-leg i.gf{background:#ffb86b} .wg-leg i.b{height:10px;background:rgba(142,209,255,.35)}
+.wg-leg i.mf{background:repeating-linear-gradient(90deg,var(--tx-2) 0 4px,transparent 4px 7px)}
+.wg-leg i:is(.bm,.bf){width:10px;height:10px;border-radius:2px;background:#5fa8f5} .wg-leg i.bf{background:rgba(95,168,245,.42)}
+
+/* Alle målinger */
+/* every row carries its hairline on top; the list's first pixel is clipped, so the head of each column has none (1 or 2 columns) */
+.wv-list{padding-top:2px;padding-bottom:2px}
+.wl-in{clip-path:inset(1px 0 0 0)}
+.wl-r{display:flex;align-items:baseline;justify-content:space-between;gap:14px;min-height:44px;padding:10px 0;border-top:1px solid var(--line)}
+.wl-r>span{font-size:var(--fs-small);color:var(--tx-2)}
+.wl-r>b{font:600 var(--fs-small)/1.3 var(--sans);font-variant-numeric:tabular-nums;text-align:right}
+.wl-lo{color:var(--good)} .wl-mid{color:var(--warn)} .wl-hi{color:#fb923c} .wl-crit{color:var(--crit)}
+.wl-zero{margin:10px 4px 0;font-size:var(--fs-small);line-height:1.45;color:var(--tx-3)}
+@media (min-width:900px){.wl-in{columns:2;column-gap:36px}.wl-r{break-inside:avoid}}
+
+/* ---------- the card on Overblik (home.js today(): .h-wx > #cgWxCard) ---------- */
+.wxc{position:relative;display:flex;width:100%;height:100%;min-height:260px;overflow:hidden;padding:var(--plate-pad);border:0;text-align:left;color:#fff;cursor:pointer;background:#203a66}
+.wxc-in{position:relative;z-index:1;display:flex;flex-direction:column;gap:14px;width:100%;min-width:0}
+.wxc-top{display:flex;align-items:center;gap:16px;text-shadow:0 1px 3px rgba(0,0,0,.2)}
+.wxc-t{font:200 64px/.95 var(--sans);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.wxc-c{display:grid;gap:3px;min-width:0}
+.wxc-c svg{width:26px;height:26px}
+.wxc-c b{font:650 var(--fs-body)/1.2 var(--sans)}
+.wxc-c small{font-size:var(--fs-small);line-height:1.3;color:rgba(255,255,255,.86)}
+.wxc-cast{align-self:flex-start;max-width:100%;padding:7px 12px;border-radius:12px;background:rgba(0,0,0,.2);font:600 var(--fs-small)/1.3 var(--sans);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.wxc-hours{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;text-align:center}
+.wxc-hours,.wxc-days{text-shadow:0 1px 2px rgba(0,0,0,.22)}   /* the figures stay legible where the low sun glows behind them */
+.wxc-h{display:grid;justify-items:center;gap:5px}
+.wxc-h small{font:600 var(--fs-label)/1 var(--sans);color:rgba(255,255,255,.78)}
+.wxc-h svg{width:22px;height:22px}
+.wxc-h b{font:650 var(--fs-small)/1 var(--sans);font-variant-numeric:tabular-nums}
+.wxc-days{display:grid;gap:4px;margin-top:auto;padding-top:10px;border-top:1px solid rgba(255,255,255,.2)}
+.wxc-d{display:grid;grid-template-columns:40px 22px 30px minmax(40px,1fr) 30px;align-items:center;gap:8px;min-height:28px}
+.wxc-d b{font:600 var(--fs-small)/1 var(--sans)}
+.wxc-d svg{width:20px;height:20px}
+.wxc-d small{font:600 var(--fs-small)/1 var(--sans);font-variant-numeric:tabular-nums;text-align:right}
+.wxc-d small:first-of-type{color:rgba(255,255,255,.7)}
+.wxc-bar{position:relative;height:5px;border-radius:3px;background:rgba(255,255,255,.22)}
+.wxc-bar>i{position:absolute;top:0;bottom:0;border-radius:3px}
+@media (max-width:420px){.wxc-hours{grid-template-columns:repeat(6,minmax(0,1fr))}.wxc-h:nth-child(n+7){display:none}.wxc-t{font-size:54px}}

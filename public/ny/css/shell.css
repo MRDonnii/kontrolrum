@@ -1,0 +1,758 @@
+/* Kontrolrum "ny" · shell.css – FOUNDATION (SPEC D14: Apple Home style). The bar – a thin translucent material with the
+   wordmark, the six words, search, the now-playing control and the avatar –, the three menus (iOS popovers / sheets), the
+   floating dock (#tabBar), the account popover / sheet, scrims, safe areas, and the structural scaffolding of every overlay
+   (app view, detail, dialog, login, lock). Rendered by js/nav.js. The current word is TINTED: a soft filled capsule in the
+   bar, a tinted icon + label in the dock. Nothing here has a gradient, a glow or a brass edge.
+   Open state: <html class="nav-open" data-nav="huset|tjenester|drift|konto|palette"> (the engine's own flag + which one).
+   Material (base.css): bar, dock, menus, account, palette = L2 glass (--glass-* / --sheet-*); the page under them = L0/L1.
+   Backdrop blur lives ONLY here (fixed elements) – and not on the top bar of the DOCK regime (the wall Kiosk's GPU).
+
+   z-index scale (CONTRACT.md): page 0–9 · sticky page head 20 (41 on a phone: it takes the bar's row) · bar + head while a
+   bottom-nav sheet is open 34 (under its scrim) · app view 30 (45 when full screen) · scrim 35 ·
+   menus + account 38 · dock 39 · bar 40 · detail 50 · dialog 60 · palette 65 · tooltip 80 · toast 85 · pull-to-refresh 90 ·
+   login 100 · lock 200 · boot error 210 */
+
+/* ---------- the bar ---------- */
+.cg-bar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:24px;height:var(--bar-h);padding:var(--safe-t) var(--edge-r) 0 var(--edge-l);background:var(--bar-bg);-webkit-backdrop-filter:var(--bar-blur);backdrop-filter:var(--bar-blur);border-bottom:1px solid var(--line);transition:border-color var(--t)}
+html.cg-stuck .cg-bar{border-bottom-color:transparent}        /* the stuck page head continues the bar's material */
+.cg-brand{display:flex;align-items:center;gap:12px;flex:none;min-height:var(--tap)}
+.cg-brand b{font:720 19px/1.05 var(--sans);letter-spacing:-.022em;white-space:nowrap}
+.cg-brand span{display:none}                                    /* D14: the bar carries the wordmark only (the house name is the title of Hjem) */
+/* the six words: the current one is a soft filled capsule in the tint */
+.cg-nav{display:flex;align-items:center;gap:2px;flex:none}          /* the words never shrink: the search and the now-playing title give way */
+.cg-nav-i{position:relative;display:flex;align-items:center;gap:5px;height:max(34px,var(--tap));padding:0 14px;border-radius:999px;font:540 var(--fs-ctl)/1 var(--sans);letter-spacing:-.01em;color:var(--tx-2);white-space:nowrap;transition:color var(--t-fast),background-color var(--t-fast),transform var(--t-fast) var(--ease)}
+.cg-nav-i:hover{color:var(--tx);background:var(--ctl-bg)}
+.cg-nav-i:active{transform:scale(.96)}
+.cg-nav-i svg{width:12px;height:12px;opacity:.65;stroke-width:2.2;transition:transform var(--t) var(--ease)}
+.cg-nav-i[aria-expanded=true] svg{transform:rotate(180deg)}
+.cg-nav-i[aria-current=page],.cg-nav-i[aria-expanded=true]{background:var(--tint-soft);color:var(--tint-tx);font-weight:640}
+/* one capsule at a time: while a menu is open it is the open word, the page's own word goes quiet */
+html:is([data-nav=huset],[data-nav=tjenester],[data-nav=drift]) .cg-nav-i[aria-current=page]:not([aria-expanded=true]){background:none;color:var(--tx);font-weight:540}
+.cg-bar-r{margin-left:auto;display:flex;align-items:center;gap:8px;min-width:0}
+.cg-search{display:flex;align-items:center;gap:8px;height:var(--ctl);width:220px;min-width:var(--ctl);padding:0 8px 0 12px;border:0;border-radius:999px;background:var(--well);color:var(--tx-3);font-size:var(--fs-ctl);transition:color var(--t-fast),background-color var(--t-fast)}
+.cg-search:hover{background:var(--ctl-bg);color:var(--tx-2)}
+.cg-search svg{width:16px;height:16px;stroke-width:2}
+.cg-search span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* status chips – D14: they LEFT the bar (their facts are the chips on Hjem; a lost HA connection is a banner there).
+   The engine still renders into #topChips, so the element stays in the page, hidden. Engine markup in #topChips: button.chip.opt[data-price] · button.chip.mu-chip[data-music] · button.chip.ha-chip[data-hachip] */
+.cg-chips{display:none!important}
+.cg-chips .chip{min-height:var(--ctl);padding:0 13px;gap:7px;font:550 var(--fs-ctl)/1 var(--sans);color:var(--tx)}
+.cg-chips .chip small{font-size:11.5px}
+.cg-chips .chip.opt small:first-child,.cg-chips .mu-chip small{display:none}
+.cg-chips .chip.opt::before{content:'';width:15px;height:15px;flex:none;background:var(--tint-tx);-webkit-mask:var(--ic-bolt) center/contain no-repeat;mask:var(--ic-bolt) center/contain no-repeat}
+.cg-chips{--ic-bolt:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 2 4 14h7l-1 8 9-12h-7l1-8Z'/%3E%3C/svg%3E")}
+.cg-chips .mu-chip svg{width:15px;height:15px;color:var(--tx-3)}
+.cg-chips .mu-chip:has(b) svg{color:var(--tint-tx)}
+.cg-chips .mu-chip:not(:has(b)){color:var(--tx-3)}
+.cg-chips .ha-chip .status{gap:0}
+.cg-chips .ha-chip .status svg{width:8px;height:8px}
+.cg-chips .ha-chip .status.up svg{border-radius:50%;box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 24%,transparent)}
+.cg-avatar{flex:none;width:var(--ctl);height:var(--ctl);margin-left:2px;border-radius:50%;border:0;background:var(--ctl-bg);display:grid;place-items:center;font:650 15px/1 var(--sans);color:var(--tx);position:relative;transition:background-color var(--t-fast),color var(--t-fast),transform var(--t-fast) var(--ease)}
+.cg-avatar:hover{background:var(--ctl-bg-h)}
+.cg-avatar:active{transform:scale(.94)}
+.cg-avatar[aria-expanded=true]{background:var(--tint);color:var(--tint-ink)}
+.cg-avatar:empty{visibility:hidden}
+
+/* ---------- now playing (SPEC D12; nav.js renderNp) ----------
+   The same markup twice: #cgNp in the bar (BAR-NAV) and #cgNpStrip, a slim strip floating right above the dock (BOTTOM-NAV).
+   > button.cg-np-open[data-music] (.cg-np-art = cover as background over a note, .cg-np-t > b + small, .cg-np-n count)
+   + button.cg-np-btn[data-mucmd=play_pause] + button.cg-np-btn.nx[data-mucmd=next]. Shown while html.cg-playing.
+   The play/pause button is the tint: it is the one thing that is "now". */
+.cg-np,.cg-npbar{display:flex;align-items:center;min-width:0}
+.cg-npbar{display:none}                                        /* BAR-NAV: the bar holds it; BOTTOM-NAV shows the strip (below) */
+.cg-np-open{display:flex;align-items:center;gap:10px;flex:1 1 auto;min-width:0;height:100%;text-align:left;color:var(--tx)}
+.cg-np-art{position:relative;flex:none;display:grid;place-items:center;overflow:hidden;background:var(--k-music) center/cover no-repeat;color:#fff}
+.cg-np-art[style*=background-image] svg{visibility:hidden}
+.cg-np-art svg{width:15px;height:15px}
+.cg-np-t{display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0}
+.cg-np-t b,.cg-np-t small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cg-np-t b{font:600 var(--fs-ctl)/1.2 var(--sans)}
+.cg-np-t small{font:400 var(--fs-small)/1.2 var(--sans);color:var(--tx-3)}
+.cg-np-n{flex:none;display:grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--well);font:600 12px/1 var(--sans);color:var(--tx-2);font-variant-numeric:tabular-nums}
+.cg-np-btn{flex:none;display:grid;place-items:center;border-radius:50%;color:var(--tx-2);transition:background-color var(--t-fast),color var(--t-fast),transform var(--t-fast) var(--ease)}
+.cg-np-btn svg{width:15px;height:15px;stroke-width:2}
+.cg-np-btn:hover{background:var(--ctl-bg-h);color:var(--tx)}
+.cg-np-btn:active{transform:scale(.92)}
+.cg-np-btn:not(.nx){background:var(--tint);color:var(--tint-ink)}
+.cg-np-btn:not(.nx):hover{background:var(--tint-h);color:var(--tint-ink)}
+.cg-np-art.paused{opacity:.6}
+/* in the bar: one capsule like the status chips – round cover, the title on one line, the count, play/pause */
+.cg-np{flex:0 1 300px;height:var(--ctl);padding:0 3px 0 4px;gap:4px;border:0;border-radius:999px;background:var(--well);transition:background-color var(--t-fast)}
+.cg-np:hover{background:var(--ctl-bg)}
+.cg-np .cg-np-open{gap:9px;padding-right:4px}
+.cg-np .cg-np-art{width:calc(var(--ctl) - 10px);height:calc(var(--ctl) - 10px);border-radius:50%}
+.cg-np .cg-np-t small,.cg-np .cg-np-btn.nx{display:none}
+.cg-np .cg-np-btn{width:calc(var(--ctl) - 8px);height:calc(var(--ctl) - 8px)}
+html.cg-playing .cg-chips .mu-chip{display:none}                     /* the control replaces the Musik chip (its count is in the control) */
+/* the strip above the dock: a capsule of the dock's width and material, the round cover inset like the dock's pills */
+.cg-npbar{--np-bg:var(--glass-bg);--np-blur:var(--glass-blur);--np-in:7px;position:fixed;z-index:39;left:0;right:0;bottom:calc(var(--dock-b) + var(--dock-h) + 8px);width:var(--dock-w);height:var(--np-strip);margin:0 auto;padding:0 var(--np-in);gap:4px;background:var(--np-bg);-webkit-backdrop-filter:var(--np-blur);backdrop-filter:var(--np-blur);border:1px solid var(--glass-line);border-radius:999px;box-shadow:var(--shadow-float);animation:cg-fade var(--t) linear}
+.cg-npbar .cg-np-open{gap:13px;padding:0 6px 0 0}
+.cg-npbar .cg-np-art{width:calc(var(--np-strip) - 2 * var(--np-in) - 2px);height:calc(var(--np-strip) - 2 * var(--np-in) - 2px);border-radius:50%}
+.cg-npbar .cg-np-art svg{width:19px;height:19px}
+.cg-npbar .cg-np-t b{font-size:16px}
+.cg-npbar .cg-np-t small{font-size:14px}
+.cg-npbar .cg-np-n{display:none}                                /* the count is in the sub-line there */
+.cg-npbar .cg-np-btn{width:44px;height:44px}
+.cg-npbar .cg-np-btn svg{width:19px;height:19px}
+
+@media (max-width:1279px){.cg-search kbd{display:none}}   /* the top bar is full here: the shortcut gives way, never the avatar */
+@media (min-width:1280px){html.cg-playing:not(.family) .cg-search kbd{display:none}}   /* room for the title */
+/* DESKTOP up to 1599: the bar has no room for both – while something plays the search becomes its round icon (Ctrl K and / still open it) */
+@media (min-width:1280px) and (max-width:1599px), (min-width:1000px) and (max-width:1279px) and (orientation:portrait) and (hover:hover) and (not (any-pointer:coarse)){
+  html.cg-playing:not(.family) .cg-search{flex:none;width:var(--ctl);padding:0;justify-content:center}
+  html.cg-playing:not(.family) .cg-search :is(span,kbd){display:none}
+  html.cg-playing:not(.family) .cg-search svg{width:17px;height:17px;color:var(--tx-2)}
+  html.cg-playing .cg-brand span{display:none}
+}
+
+/* ---------- scrim + menus ---------- */
+.cg-scrim{position:fixed;inset:0;z-index:35;background:var(--scrim-menu);opacity:0;pointer-events:none;transition:opacity var(--t)}
+html.nav-open .cg-scrim{opacity:1;pointer-events:auto}
+html[data-nav=palette] .cg-scrim{opacity:0}
+/* Scroll lock: ONLY on <html>. With overflow:hidden on body too, body would become the scroller of the sticky bar and
+   page head, and they would jump to their document position (off screen on a scrolled page). */
+html.nav-open{overflow:hidden}
+/* the scrollbar gutter (scrollbar-gutter:stable) sits outside the fixed scrims and shows only the root's colour: dim it too */
+@media (hover:hover) and (pointer:fine){html:is(.nav-open,:has(#modal:not([hidden])),:has(.drawer.open)){background:var(--gutter-dim)}}
+html:is(.nav-open,:has(#modal:not([hidden])),:has(.drawer.open))::-webkit-scrollbar-track{background:var(--gutter-dim)}
+@media (hover:hover) and (pointer:fine){html.nav-open:not([data-nav=palette],#_){background:var(--gutter-menu)}}   /* the menu scrim is darker (--scrim-menu) */
+@keyframes cg-drop{from{opacity:0;transform:translateY(-10px) scale(.985)}}
+@keyframes cg-rise{from{opacity:0;transform:translateY(28px)}}
+@keyframes cg-pop{from{opacity:0;transform:translateX(-50%) translateY(12px) scale(.98)}}
+@keyframes cg-fade{from{opacity:0}}
+@keyframes cg-modal{from{opacity:0;transform:translateY(14px) scale(.985)}}
+
+/* a menu: an iOS popover sheet that drops from the bar, its content on the canvas grid
+   .cg-menu(.with-side) > .cg-menu-intro (h3, p, .cg-menu-links) + .cg-menu-grid (.cg-mi …) [+ .cg-menu-side (h4, .cg-favs2 > .cg-fav …)] */
+.cg-menu{position:fixed;top:calc(var(--bar-h) + 10px);left:var(--edge-l);right:var(--edge-r);z-index:38;display:grid;grid-template-columns:230px minmax(0,1fr);gap:36px;max-height:calc(100dvh - var(--bar-h) - 40px);overflow-y:auto;overscroll-behavior:contain;padding:28px 20px 24px 28px;background:var(--sheet-bg);-webkit-backdrop-filter:var(--sheet-blur);backdrop-filter:var(--sheet-blur);border:0;border-radius:var(--r-sheet);box-shadow:var(--shadow-float);transform-origin:50% 0;animation:cg-drop var(--t) var(--ease)}
+.cg-menu.with-side{grid-template-columns:230px minmax(0,1fr) 230px}
+.cg-menu-intro{padding-top:6px;min-width:0}
+[data-panel]:focus{outline:0}                                   /* a panel opened by pointer holds focus itself (nav.js) */
+.cg-menu-intro h3{font:720 26px/1.1 var(--sans);letter-spacing:-.024em}
+.cg-menu-intro p{margin-top:8px;color:var(--tx-2);font-size:14px;line-height:1.45;max-width:26ch;text-wrap:pretty}
+.cg-menu-links{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px}
+.cg-menu-links :is(a,button){display:inline-flex;align-items:center;gap:8px;min-height:var(--ctl-sm);padding:0 13px;border:0;border-radius:999px;background:var(--ctl-bg);font:540 var(--fs-ctl-sm)/1 var(--sans);color:var(--tx);white-space:nowrap;transition:background-color var(--t-fast),transform var(--t-fast) var(--ease)}
+.cg-menu-links :is(a,button):hover{background:var(--ctl-bg-h)}
+.cg-menu-links :is(a,button):active{transform:scale(.96)}
+.cg-menu-links svg{width:16px;height:16px;color:var(--tint-tx)}
+.cg-menu-links svg[viewBox="0 0 12 12"]{width:9px;height:9px;margin:0 2px;color:inherit}
+.cg-menu-links .crit{color:var(--crit);background:var(--crit-soft)} .cg-menu-links .warn{color:var(--warn)}
+/* Rows fill (D15.2): six tracks; a destination spans 2 (three across, data-cols 3) or 3 (two across, data-cols 2 – nav.js
+   menuCols picks the one with the smaller hole). When the count still does not divide, the LAST row re-splits instead of
+   ending in a hole: two across with an odd count → the last three go three across (Huset's seven: 2 + 2 + 3, "Spørg huset"
+   no longer alone); three across → the last two (count 3n+2) or four (3n+1) go two across. Nothing is hidden. Zero
+   specificity, so a regime's own column count (the phone's single list) simply wins. */
+.cg-menu-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px 8px;align-content:space-around}
+:where(.cg-menu-grid)>*{grid-column:span 2}
+:where(.cg-menu-grid[data-cols='2'])>*{grid-column:span 3}
+/* two columns and an odd count (Huset's seven): the last item takes the whole last row, so every column stays on its line
+   (the earlier 2 + 2 + 3 re-split filled the row but its thirds did not line up with the halves above) */
+:where(.cg-menu-grid[data-cols='2']:has(>:last-child:nth-child(odd))>:last-child){grid-column:1/-1}
+:where(.cg-menu-grid:not([data-cols='2'],[data-cols='1']):has(>:last-child:nth-child(3n+2))>:nth-last-child(-n+2)){grid-column:span 3}
+:where(.cg-menu-grid:not([data-cols='2'],[data-cols='1']):has(>:last-child:nth-child(3n+1))>:nth-last-child(-n+4)){grid-column:span 3}
+.cg-menu-grid[data-cols='1']{grid-template-columns:minmax(0,1fr)}
+:where(.cg-menu-grid[data-cols='1'])>*{grid-column:auto}
+/* a destination: a row with a coloured icon disc (nav.js gives the kind: .c-heat …), its name and a live sub-line */
+.cg-mi{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:13px;min-height:62px;padding:8px 14px 8px 10px;border-radius:16px;text-align:left;transition:background-color var(--t-fast),transform var(--t-fast) var(--ease)}
+.cg-mi:not([class*=" c-"]){--c:var(--k-neutral)}
+.cg-mi:hover{background:var(--ctl-bg)}
+.cg-mi:active{transform:scale(.98)}
+.cg-mi-ic{width:40px;height:40px;border-radius:50%;background:var(--c);display:grid;place-items:center;font-size:20px;color:var(--c-ink)}
+.cg-mi-ic svg{width:20px;height:20px;stroke-width:2}
+.cg-mi-ic svg[viewBox="0 0 12 12"]{width:11px;height:11px}
+.cg-mi-ic img{width:22px;height:22px;object-fit:contain}
+.cg-mi b{display:block;font:600 15px/1.25 var(--sans);letter-spacing:-.012em;color:var(--tx)}
+.cg-mi small{display:block;margin-top:1px;font-size:13px;line-height:1.3;color:var(--tx-3);text-wrap:balance;overflow-wrap:break-word}
+.cg-mi small.crit{color:var(--crit)} .cg-mi small.warn{color:var(--warn)}
+.cg-mi[aria-current=page]{background:var(--tint-soft)}
+.cg-mi .cg-badge{display:none}
+.cg-mi-ext{color:var(--tx-3)} .cg-mi-ext svg{width:14px;height:14px}
+.cg-menu-side{padding:6px 8px 0 20px;border-left:1px solid var(--line)}
+.cg-menu-side h4{display:flex;align-items:center;height:28px;margin-bottom:4px}
+.cg-fav{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:max(44px,var(--tap));margin:0 -8px;padding:0 8px;border-radius:12px;font-size:14px;font-weight:500;text-align:left;width:calc(100% + 16px);transition:background-color var(--t-fast)}
+.cg-fav img,.cg-fav .mono{width:30px;height:30px;padding:5px;border-radius:8px;background:var(--app-bg);object-fit:contain}
+.cg-fav .mono{display:grid;place-items:center;padding:0;font:650 11px/1 var(--sans);color:#fff}
+.cg-fav .nm{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cg-fav:hover{background:var(--ctl-bg)}
+.cg-fav[aria-current=page]{background:var(--tint-soft)}
+.cg-fav .status{gap:0}
+.cg-fav>svg{width:13px;height:13px;color:var(--tx-3)}
+
+/* the intro's links in the bar regimes: one tidy list of equal capsules (critique 10), not chips of three widths */
+@media (min-width:1280px), (min-width:1000px) and (orientation:landscape), (min-width:1000px) and (hover:hover) and (not (any-pointer:coarse)){
+  .cg-menu-links{flex-direction:column;align-items:stretch;gap:6px;max-width:230px}
+  .cg-menu-links :is(a,button){justify-content:flex-start;min-height:var(--tap);padding:0 16px}
+}
+/* touch: a tap leaves :hover stuck on the last item touched – only the current item may look chosen (polish 8) */
+@media (hover:none){
+  .cg-mi:hover,.cg-fav:hover,.cg-pi:hover{background:none}
+  :is(a,button).cg-acct-row:hover{background:var(--plate-bg)}
+  .cg-mi[aria-current=page]:hover{background:var(--tint-soft)}
+  .cg-fav[aria-current=page]:hover{background:var(--tint-soft)}
+  .cg-nav-i:hover:not([aria-current=page],[aria-expanded=true]){background:none;color:var(--tx-2)}
+  .cg-menu-links :is(a,button):hover{background:var(--ctl-bg)}
+  .cg-np-btn.nx:hover{background:none} .cg-np:hover{background:var(--well)}
+  .cg-npbar .cg-np-btn.nx:hover{background:none}
+}
+
+/* account popover (iOS): who you are, then ONE grouped list – .cg-acct > .cg-acct-id + .cg-acct-row … */
+.cg-acct{position:fixed;top:calc(var(--bar-h) + 10px);right:calc(var(--edge-r) - 10px);z-index:38;width:320px;max-height:calc(100dvh - var(--bar-h) - var(--tabs) - 24px);overflow-y:auto;padding:12px;background:var(--sheet-bg);-webkit-backdrop-filter:var(--sheet-blur);backdrop-filter:var(--sheet-blur);border:0;border-radius:var(--r-pop);box-shadow:var(--shadow-float);transform-origin:100% 0;animation:cg-drop var(--t) var(--ease)}
+.cg-acct-id{display:flex;align-items:center;gap:12px;padding:8px 8px 16px}
+.cg-acct-id .cg-avatar{margin:0;width:48px;height:48px;font-size:20px;pointer-events:none;background:var(--k-people);color:#fff}
+.cg-acct-id b{display:block;font:650 17px/1.2 var(--sans);letter-spacing:-.014em}
+.cg-acct-id small{display:block;margin-top:2px;color:var(--tx-3);font-size:13px}
+.cg-acct-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:max(46px,var(--tap));padding:0 12px 0 14px;background:var(--plate-bg);font-size:15px;font-weight:500;letter-spacing:-.01em;color:var(--tx);text-align:left;transition:background-color var(--t-fast)}
+.cg-acct-row+.cg-acct-row{box-shadow:inset 0 1px 0 var(--line)}
+.cg-acct-id+.cg-acct-row{border-radius:14px 14px 0 0}
+.cg-acct-row:last-child{border-radius:0 0 14px 14px}
+.cg-acct-row:last-child>span:first-child,.cg-acct-row:last-child svg{color:var(--crit)}
+.cg-acct-row>span:first-child{display:flex;align-items:center;gap:12px}
+.cg-acct-row svg{width:18px;height:18px;color:var(--tx-2)}
+.cg-acct-row>svg{width:14px;height:14px;color:var(--tx-3)}
+:is(a,button).cg-acct-row:hover{background:var(--plate-bg-h)}
+html[data-theme-mode=auto] .cg-seg [data-set-theme=auto],html[data-theme-mode=light] .cg-seg [data-set-theme=light],html[data-theme-mode=dark] .cg-seg [data-set-theme=dark]{background-color:var(--on-bg);color:var(--on-ink);font-weight:620;box-shadow:0 2px 8px -3px rgba(0,0,0,.35)}
+
+/* ---------- palette (shell part: the frame = a glass sheet over its own scrim; the content is palette.js + overlays.css) ---------- */
+.cg-pal{position:fixed;inset:0;z-index:65}
+.cg-pal-scrim{position:absolute;inset:0;background:var(--scrim);animation:cg-fade var(--t) linear}
+.cg-pal-box{position:absolute;top:calc(var(--safe-t) + var(--bar) + 12px);left:50%;width:min(940px,calc(100vw - 48px));max-height:calc(100dvh - var(--bar) - 36px - var(--safe-t));transform:translateX(-50%);display:flex;flex-direction:column;background:var(--sheet-bg);-webkit-backdrop-filter:var(--sheet-blur);backdrop-filter:var(--sheet-blur);border:0;border-radius:var(--r-sheet);box-shadow:var(--shadow-float);overflow:hidden;animation:cg-pop var(--t-slow) var(--ease)}
+.cg-pal-in{display:flex;align-items:center;gap:12px;flex:none;height:64px;padding:0 16px 0 22px;border-bottom:1px solid var(--line)}
+.cg-pal-in>svg{width:20px;height:20px;color:var(--tx-3);stroke-width:2}
+.cg-pal-in input{flex:1;min-width:0;height:100%;background:none;border:0;outline:0;color:var(--tx);font:500 19px/1.2 var(--sans);letter-spacing:-.015em}
+.cg-pal-in input::placeholder{color:var(--tx-3)}
+.cg-pal-x{display:grid;place-items:center;min-width:var(--tap);min-height:var(--tap);color:var(--tx-3)}
+.cg-pal-x::after{content:'Luk';font-size:var(--fs-ctl-sm)}
+@media (hover:hover){.cg-pal-x::after{content:none}}
+.cg-pal-body{overflow-y:auto;overscroll-behavior:contain;padding:18px 18px 20px}
+.cg-pal-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:20px;align-items:start}
+.cg-pal-col h4{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:4px;padding:8px 12px 6px;font:550 var(--fs-label)/1.2 var(--sans);letter-spacing:.035em;text-transform:uppercase;color:var(--tx-3)}
+.cg-pal-res{margin-top:18px}
+.cg-pi{display:grid;grid-template-columns:22px auto minmax(0,1fr);align-items:center;gap:12px;width:100%;min-height:max(42px,var(--tap));padding:0 12px;border-radius:12px;font-size:14px;font-weight:500;color:var(--tx);text-align:left;transition:background-color var(--t-fast)}
+.cg-pi svg{width:17px;height:17px;color:var(--tx-3)}
+.cg-pi svg[viewBox="0 0 12 12"]{width:10px;height:10px;justify-self:center}
+.cg-pi span{white-space:nowrap}
+.cg-pi small{min-width:0;font-size:12.5px;font-weight:400;color:var(--tx-3);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cg-pi small.crit{color:var(--crit)} .cg-pi small.warn{color:var(--warn)}
+.cg-pi:hover,.cg-pi:focus-visible{background:var(--ctl-bg)}
+.cg-pi:hover svg,.cg-pi:focus-visible svg{color:var(--tint-tx)}
+
+/* ---------- the dock (Kiosk, tablet portrait, phone): #tabBar ----------
+   #tabBar itself is a transparent strip, --tabs high (the engine measures it). What you see are capsules of thin material in
+   it: .cg-dock with the words and, when an app is pinned, .cg-dock-apps – a capsule of its own beside it (an app, not a word:
+   its own icon; iOS 26's detached tab). Together they are --dock-w wide (the now-playing strip above takes the same width),
+   --dock-h high, --dock-b above the bottom edge. A tab is an icon over a label, all icons in one --dock-ic box; the current
+   one sits on a soft pill with a tinted icon and label. ::after lets the page dissolve into the wallpaper before it reaches
+   the dock (the wallpaper pinned to the window, faded in by a mask; not on iOS, which cannot pin a background).
+   > .cg-dock > button.cg-tab(.cg-tab-pair | .cg-tab-mere) > .cg-tab-ic (svg [+ .cg-badge]) + .cg-tab-l
+   > .cg-dock.cg-dock-apps > a.cg-tab.cg-tab-app > .cg-tab-ic (img | .mono [+ .cg-app-st]) + .cg-tab-l */
+.cg-tabs{--dock-in:6px;--dock-gap:10px;--dock-ic:26px;--dock-app:clamp(72px,11vw,96px);--dock-sel:color-mix(in srgb,var(--tx) 11%,transparent);position:fixed;left:0;right:0;bottom:0;z-index:39;display:none;justify-content:center;align-items:flex-end;gap:var(--dock-gap);height:var(--tabs);padding:0 calc((100% - var(--dock-w)) / 2) var(--dock-b);pointer-events:none}
+.cg-tabs{--dock-fade:30px}
+/* The backplate (owner 2026-11-12: page content showed through the gap between the capsules and under the dock): the wallpaper
+   itself, OPAQUE from the top of the dock – or of the now-playing strip – down (--tabs minus --dock-air), with a short soft fade
+   above it, so the page dissolves before it reaches the dock and nothing shows beside, between or under the capsules (iOS's
+   scroll-edge effect under its floating tab bar). It is the bottom slice of a window-sized wallpaper (body::before is the same
+   picture at inset 0) – not --wall-fixed, so iOS, which cannot pin a background, gets it too.
+   ::before = the menu scrim's tint over it while a sheet is open: the dock stays above the scrim, so its backplate dims itself. */
+.cg-tabs::after{content:'';position:absolute;z-index:-2;left:0;right:0;bottom:0;height:calc(var(--tabs) + var(--dock-fade));pointer-events:none;background:var(--wall);background-size:100% 100vh;background-position:0 100%;--fade-end:calc(var(--dock-fade) + var(--dock-air));-webkit-mask:linear-gradient(180deg,transparent,rgba(0,0,0,.42) calc(var(--fade-end) * .45),rgba(0,0,0,.86) calc(var(--fade-end) * .78),#000 var(--fade-end));mask:linear-gradient(180deg,transparent,rgba(0,0,0,.42) calc(var(--fade-end) * .45),rgba(0,0,0,.86) calc(var(--fade-end) * .78),#000 var(--fade-end))}
+.cg-tabs::before{content:'';position:absolute;z-index:-1;left:0;right:0;bottom:0;height:calc(var(--tabs) - var(--np-h));pointer-events:none;background:var(--scrim-menu);opacity:0;transition:opacity var(--t)}
+html.nav-open:not([data-nav=palette]) .cg-tabs::before{opacity:1}
+.cg-dock{position:relative;flex:1 1 0;min-width:0;display:flex;height:var(--dock-h);padding:var(--dock-in);border-radius:999px;background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border:1px solid var(--glass-line);box-shadow:var(--shadow-float);pointer-events:auto}
+.cg-dock-apps{flex:none}
+.cg-dock-phone,.cg-dock-round{display:none}   /* the phone's capsule + round Apps button (nav.js); the pair above everywhere else */
+/* the Apps popup (phone): a sheet of app icons – the app library's look, the apps' own colours */
+.cg-apps-pop{display:block}
+.cg-apps-pop[hidden]{display:none}
+.cg-apps-h{display:flex;align-items:baseline;gap:10px;padding:2px 8px 12px}
+.cg-apps-h h3{font:700 24px/1.1 var(--sans);letter-spacing:-.02em}
+.cg-apps-h small{font-size:var(--fs-small);color:var(--tx-3)}
+.cg-apps-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 8px;padding:4px 4px 8px}
+.cg-app-it{display:grid;justify-items:center;gap:6px;min-width:0;padding:8px 2px;border-radius:18px;color:var(--tx);text-align:center;text-decoration:none;transition:background-color var(--t-fast)}
+.cg-app-it:active{background:var(--dock-sel,var(--tile-bg))}
+.cg-app-it[aria-current=page]{background:var(--tile-bg)}
+.cg-app-ic{position:relative;display:grid;place-items:center;width:58px;height:58px}
+.cg-app-ic>:is(img,.mono){width:58px;height:58px;border-radius:15px;object-fit:cover;box-shadow:0 6px 16px -8px rgba(0,0,0,.6)}
+.cg-app-ic>.mono{display:grid;place-items:center;font:700 22px/1 var(--sans);color:#fff}
+.cg-app-ic>.cg-app-st{top:-2px;right:-2px}
+.cg-app-it b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 13px/1.2 var(--sans)}
+.cg-app-it small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:-3px;font-size:11.5px;color:var(--tx-3)}
+/* labels at 14 px on the Kiosk and tablets (13 read small from a step away); the phone sets its own below */
+.cg-tab{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:999px;color:var(--tx-2);font:560 14px/1 var(--sans);letter-spacing:-.01em;white-space:nowrap;text-decoration:none;transition:color var(--t-fast),background-color var(--t-fast),transform var(--t-fast) var(--ease)}
+.cg-dock-apps .cg-tab{flex:none;width:var(--dock-app)}
+.cg-tab-ic{position:relative;flex:none;display:grid;place-items:center;width:var(--dock-ic);height:var(--dock-ic)}
+.cg-tab-ic>svg{width:100%;height:100%;stroke-width:1.75}
+/* an app's icon is a filled tile: a little smaller than the box, so it weighs the same as the line icons beside it */
+.cg-tab-ic>:is(img,.mono){width:calc(var(--dock-ic) - 2px);height:calc(var(--dock-ic) - 2px);border-radius:calc(var(--dock-ic) / 4.5);object-fit:cover}
+.cg-tab-ic>.mono{display:grid;place-items:center;font:700 12px/1 var(--sans);color:#fff}
+.cg-tab-ic>.cg-badge{position:absolute;top:-6px;left:calc(100% - 9px)}
+.cg-tab:active{transform:scale(.94)}
+@media (hover:hover){.cg-tab:hover{color:var(--tx)}}
+.cg-tab:is([aria-current=page],[aria-expanded=true]){background:var(--dock-sel);color:var(--tint-tx);font-weight:650}
+.cg-tab:is([aria-current=page],[aria-expanded=true]) .cg-tab-ic>svg{color:var(--tint);stroke-width:2.1}
+/* one current tab at a time: while a sheet is open it is the open word, the page's own word goes quiet */
+html:is([data-nav=huset],[data-nav=tjenester],[data-nav=drift],[data-nav=apps]) .cg-tab[aria-current=page]:not([aria-expanded=true]){background:none;color:var(--tx-2);font-weight:560}
+html:is([data-nav=huset],[data-nav=tjenester],[data-nav=drift],[data-nav=apps]) .cg-tab[aria-current=page]:not([aria-expanded=true]) .cg-tab-ic>svg{color:inherit;stroke-width:1.75}
+/* Mere (nav.js MERE) is the phone's form of the pair Tjenester + Drift: one form per regime (PHONE swaps them) */
+.cg-tab-mere{display:none}
+/* the phone's Mere sheet: a segmented switch Tjenester | Drift takes the title's place (shown on phones only) */
+.cg-menu-seg{display:none}
+html.cg-seg-switch .cg-menu{animation:none}
+
+/* ---------- views ---------- */
+html.music-open .cg-page{max-width:none;padding:0;min-height:0}
+html.music-open .cg-foot{display:none}
+html.app-open .cg-page{display:none}
+html.app-open{overflow:hidden;scrollbar-gutter:auto}   /* 1.67.0: the app covers the page – no empty 10 px gutter along its right edge */
+
+/* ---------- overlay scaffolding (structure + surface; looks: services.css for the detail, overlays.css for the rest) ---------- */
+/* app shown inside Kontrolrum: the bar stays, a slim strip + the iframe fill the rest */
+.app-view{position:fixed;inset:var(--bar-h) 0 0 0;z-index:30;display:flex;flex-direction:column;background:var(--bg)}
+.app-bar{flex:none;display:flex;align-items:center;gap:12px;min-height:46px;padding:4px var(--edge-r) 4px var(--edge-l);border-bottom:1px solid var(--line)}
+.app-back{display:none;align-items:center;gap:2px;min-height:var(--tap);padding-right:10px;color:var(--tint-tx);font:540 var(--fs-ctl)/1 var(--sans)}
+.app-back svg{width:22px;height:22px}
+.app-ic{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;overflow:hidden;background:var(--app-bg);font:650 12px/1 var(--sans)}
+.app-ic img{width:18px;height:18px;object-fit:contain}
+.app-name{flex:1;min-width:0;font:550 14px/1.2 var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-hint{flex:none;font:500 12px/1.2 var(--sans);color:var(--tx-3);padding:3px 9px;border-radius:999px;border:1px solid currentColor;white-space:nowrap;cursor:help}
+.app-hint.warn{color:var(--warn)}
+@media (max-width:640px){.app-bar:has(.app-hint){flex-wrap:wrap}.app-hint{order:9;flex-basis:100%;text-align:center;border:0;padding:0 0 4px}}
+.app-acts{display:flex;align-items:center;gap:6px;flex:none}
+.app-acts .btn{min-height:32px;padding:0 12px;font-size:12.5px;background:none;border-color:transparent;box-shadow:none;color:var(--tx-2)}
+.app-acts .btn:hover{background:var(--ctl-bg);color:var(--tx)}
+.app-acts .icon-btn{width:32px;height:32px}
+.app-frame-wrap{position:relative;flex:1;min-height:0;background:var(--bg-2)}
+.app-frame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:transparent}
+.app-loading{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font:400 var(--fs-lede)/1.4 var(--sans);color:var(--tx-3)}
+.app-view.loaded .app-loading{display:none}
+
+/* detail ("opslag"): aside#drawer > .drawer-scrim + .drawer-panel (THE scroller) > #drawerBody > #dLive + #dForms
+   The panel and the dialog are OPAQUE (--bg-2): they scroll and have sticky heads – glass is for what does not. */
+.drawer{position:fixed;inset:0;z-index:50;pointer-events:none}
+.drawer-scrim{position:absolute;inset:0;background:var(--scrim);opacity:0;transition:opacity var(--t)}
+.drawer-panel{position:absolute;top:0;right:0;bottom:0;width:min(600px,100vw);padding:calc(var(--safe-t) + 4px) 0 var(--safe-b);background:var(--bg-2);border-left:0;box-shadow:var(--shadow-float);transform:translateX(100%);transition:transform var(--t-slow) var(--ease);overflow-y:auto;overscroll-behavior:contain}
+.drawer.open{pointer-events:auto}
+.drawer.open .drawer-scrim{opacity:1}
+.drawer.open .drawer-panel{transform:none}
+#drawerBody{padding:0 28px 32px}
+.drawer-panel:focus,.modal-panel:focus{outline:0}
+
+/* dialog: div#modal > .modal-scrim + .modal-panel (scrolls) > #modalBody */
+.modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px}
+.modal-scrim{position:absolute;inset:0;background:var(--scrim);animation:cg-fade var(--t) linear}
+.modal-panel{position:relative;width:min(760px,100%);max-height:calc(100dvh - 48px);overflow-y:auto;overscroll-behavior:contain;background:var(--bg-2);border:0;border-radius:var(--r-sheet);box-shadow:var(--shadow-float);animation:cg-modal var(--t-slow) var(--ease)}
+
+/* login / setup, Face ID lock, boot error, pull to refresh */
+.auth{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow-y:auto;padding:max(24px,var(--safe-t)) 24px max(24px,var(--safe-b));background:var(--wall)}
+.auth-card{width:min(400px,100%);display:grid;gap:16px;padding:30px 28px 28px;border:0;border-radius:var(--r-sheet);background:var(--sheet-bg);box-shadow:var(--shadow-float)}
+.auth-card .brand{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.auth-card .brand-name{font:720 22px/1.05 var(--sans)!important;letter-spacing:-.022em}
+.auth-card .brand-sub{margin-top:4px;font:400 13px/1.2 var(--sans);color:var(--tx-3)}
+.auth-card p{color:var(--tx-2)}
+.auth-card .btn{width:100%;min-height:max(var(--ctl),48px)}
+.auth-err{display:flex;align-items:center;gap:8px;min-height:20px;font-size:var(--fs-small);color:var(--crit)}
+.auth-err svg{width:9px;height:9px}
+#lockScreen{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:max(24px,var(--safe-t)) 20px max(24px,var(--safe-b));background:var(--wall);opacity:0;transition:opacity var(--t)}
+#lockScreen.show{opacity:1}
+.lock-card{width:min(340px,100%);display:grid;justify-items:center;gap:12px;text-align:center}
+.lock-logo{width:52px;height:52px}
+.lock-title{font:680 24px/1.1 var(--sans)}
+.lock-user{display:flex;align-items:center;gap:8px;color:var(--tx-2)}
+.boot-fail{position:fixed;inset:0;z-index:210;display:grid;place-items:center;padding:24px;background:var(--wall);text-align:center}
+.boot-fail>div{display:grid;justify-items:center;gap:12px;max-width:340px}
+.boot-fail img{width:48px;height:48px}
+.boot-fail b{font:680 22px/1.1 var(--sans)}
+.boot-fail p{color:var(--tx-2)}
+.ptr{position:fixed;left:50%;top:calc(var(--safe-t) - 30px);z-index:90;width:38px;height:38px;margin-left:-19px;border-radius:50%;display:grid;place-items:center;background:var(--bg-3);box-shadow:var(--shadow-float);opacity:0;pointer-events:none}
+.ptr i{width:18px;height:18px;border-radius:50%;border:2px solid var(--tx-3);border-top-color:transparent}
+.ptr.ready i{border-color:var(--tint);border-top-color:transparent}
+.ptr.spin{transition:transform .2s,opacity .15s}
+.ptr.spin i{animation:ptr-spin .7s linear infinite}
+@keyframes ptr-spin{to{transform:rotate(360deg)}}
+html.standalone,html.standalone body{overscroll-behavior-y:none}
+/* home-screen app, light theme: iOS draws white status-bar text (black-translucent), so it gets a dark strip to sit on
+   (body::after – body::before is the atmosphere) */
+@media (display-mode:standalone){[data-theme=light] body::after{content:'';position:fixed;top:0;left:0;right:0;z-index:95;height:var(--safe-t);background:#1c1c1e;pointer-events:none}}
+
+/* login and lock: nothing of the shell may show (or be reachable) behind them */
+body.locked :is(.cg-bar,.cg-tabs,.cg-npbar,.cg-menu,.cg-acct,.cg-pal,.cg-scrim,.cg-page,.app-view,.drawer,.modal,.toast){display:none!important}
+html.app-locked :is(.cg-bar,.cg-tabs,.cg-npbar,.cg-menu,.cg-acct,.cg-pal,.cg-scrim,.cg-page,.app-view,.drawer,.modal){visibility:hidden!important;pointer-events:none}
+/* a dialog or the detail sheet on top: the page underneath does not scroll (touch regimes; desktop keeps its scrollbar) */
+@media (max-width:999px), (max-width:1279px) and (orientation:landscape), (max-width:1279px) and (hover:none), (max-width:1279px) and (any-pointer:coarse){
+  html:has(#modal:not([hidden])),html:has(.drawer.open){overflow:hidden}
+}
+
+/* =====================================================================
+   TOUCH – everything below 1280: finger sizes
+   ===================================================================== */
+@media (max-width:999px), (max-width:1279px) and (orientation:landscape), (max-width:1279px) and (hover:none), (max-width:1279px) and (any-pointer:coarse){
+  .cg-bar{gap:20px}
+  .cg-brand b{font-size:22px}
+  .cg-search{font-size:16px}
+  .cg-chips .chip{padding:0 14px;min-width:var(--tap);justify-content:center}
+  .cg-avatar{font-size:17px}
+  .cg-acct .cg-seg button{min-width:64px}   /* the height is the seg's own (base.css: --ctl-sm + 4, hit area --tap) */
+  .app-acts .btn{min-height:44px}
+  .app-acts .icon-btn{width:44px;height:44px}
+  .cg-acct{width:370px}
+  .cg-acct-row{min-height:56px;font-size:16px}
+  .cg-menu-links :is(a,button){min-height:44px;font-size:15px}
+  .cg-fav{min-height:52px;font-size:15.5px}
+  .cg-pal-in input{font-size:20px}
+  .modal{padding:0;place-items:end center}
+  .modal-panel{width:min(760px,100%);max-height:calc(100dvh - var(--safe-t) - 40px);border-radius:var(--r-sheet) var(--r-sheet) 0 0;padding-bottom:var(--safe-b);animation-name:cg-rise}
+}
+
+/* COARSE: desktop layout on a touch screen – the few fixed shell sizes follow the tokens */
+@media (min-width:1280px) and (pointer:coarse){
+  .cg-avatar{font-size:17px}
+  .cg-chips .chip{min-width:var(--tap);justify-content:center}
+  .cg-menu-links :is(a,button){min-height:44px}
+  .cg-acct-row{min-height:56px}
+  .app-acts .btn{min-height:44px} .app-acts .icon-btn{width:44px;height:44px}
+}
+
+/* =====================================================================
+   TABLET-LANDSCAPE 1000–1279 landscape: the bar's five words, finger-sized. No dock.
+   ===================================================================== */
+@media (min-width:1000px) and (max-width:1279px) and (orientation:landscape){
+  .cg-bar{gap:14px}
+  .cg-brand b{font-size:20px}
+  .cg-brand span{display:none}
+  .cg-nav{gap:0}
+  .cg-nav-i{padding:0 14px;font-size:16px}
+  .cg-bar-r{gap:6px}
+  .cg-search{width:48px;padding:0;justify-content:center}
+  .cg-search span,.cg-search kbd{display:none}
+  .cg-search svg{width:20px;height:20px;color:var(--tx-2)}
+  .cg-chips .chip{padding:0 13px;font-size:15px}
+  /* now playing: no room for the title next to six finger-sized words – cover + play/pause (the title is its label and tooltip) */
+  .cg-np{flex:none;padding:0 3px}
+  .cg-np .cg-np-open{padding:0}
+  .cg-np :is(.cg-np-t,.cg-np-n){display:none}
+  html.cg-playing .cg-chips .chip.opt small:last-child{display:none}
+  .cg-menu{left:var(--gut);right:var(--gut);grid-template-columns:200px minmax(0,1fr);gap:24px;padding:24px 16px 20px 22px}
+  .cg-menu.with-side{grid-template-columns:200px minmax(0,1fr) 210px}
+  .cg-mi{min-height:76px;grid-template-columns:48px minmax(0,1fr) auto}
+  .cg-mi-ic{width:48px;height:48px}
+  .cg-mi-ic svg{width:21px;height:21px}
+  .cg-mi b{font-size:16.5px} .cg-mi small{font-size:14px}
+  .cg-menu-intro h3{font-size:26px}
+  .cg-pal-box{top:calc(var(--safe-t) + 84px);width:min(1000px,calc(100vw - 2 * var(--gut)))}
+  /* an app inside: a lower bar and a one-row strip of 44 px icon buttons (68 + 48 → 56 + 45 px above the iframe) */
+  html.app-open{--bar:56px}
+  html.app-open .cg-brand b{font-size:19px}
+  .app-bar{min-height:44px;padding-top:0;padding-bottom:0}
+  .app-lbl{display:none}
+  .app-acts .btn{width:44px;padding:0;justify-content:center}
+  .modal{padding:24px;place-items:center}
+  .modal-panel{max-height:calc(100dvh - 48px);border-radius:var(--r-sheet);padding-bottom:0;animation-name:cg-modal}
+}
+
+/* =====================================================================
+   BOTTOM-NAV – the floating dock (Kiosk 1080×1920, tablets in portrait, 600–999, phones):
+   the five words float at the bottom, menus rise as glass sheets above them.
+   ===================================================================== */
+@media (max-width:999px), (max-width:1279px) and (orientation:portrait) and (hover:none), (max-width:1279px) and (orientation:portrait) and (any-pointer:coarse){
+  .cg-nav{display:none}
+  .cg-bar-r{flex:1;justify-content:flex-end;gap:8px}
+  .cg-search{flex:0 1 300px;width:auto;margin-right:2px;padding-left:16px}      /* a compact field beside the avatar – never a field across the whole bar (D15.6) */
+  .cg-tabs{display:flex}
+  .cg-np{display:none}
+  .cg-npbar{display:flex}
+  /* a sheet rises from the dock itself: the strip steps aside while one is open */
+  html.nav-open .cg-npbar{display:none}
+  html.app-open .cg-npbar{display:none}
+  html.nav-open .cg-tabs::after{height:calc(var(--tabs) - var(--np-h));-webkit-mask:none;mask:none}   /* a sheet sits on the dock: the backplate ends at its edge (never fades its last row) */
+  /* a sheet rises from the dock and dims everything above it, as an iOS sheet does – the bar and the stuck page head too
+     (on a phone the head takes the bar's row at z 41, above the sheets at 38: its title and buttons lay on top of the menu).
+     The dock (39) stays above the scrim: it is the way to the other sheets. The palette has its own surface (65). */
+  html.nav-open:not([data-nav=palette]) :is(.cg-bar,.cg-headbar){z-index:34}
+  .cg-menu,.cg-menu.with-side{top:auto;bottom:calc(var(--tabs) - var(--np-h));left:max(calc(var(--gut) - 22px),var(--safe-l));right:max(calc(var(--gut) - 22px),var(--safe-r));grid-template-columns:minmax(0,1fr);gap:6px;max-height:calc(100dvh - var(--tabs) - var(--safe-t) - 80px);padding:12px 14px 16px;transform-origin:50% 100%;animation:cg-rise var(--t-slow) var(--ease)}
+  .cg-menu::before{content:'';justify-self:center;width:36px;height:5px;border-radius:3px;background:var(--line-2);margin-bottom:10px}
+  .cg-menu-intro{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 18px;padding:0 8px 12px}
+  .cg-menu-intro h3{font-size:28px}
+  .cg-menu-intro p{margin:0;max-width:none;font-size:15.5px}
+  .cg-menu-links{flex:1 1 100%;margin-top:8px}
+  .cg-menu-links :is(a,button){min-height:var(--tap);padding:0 16px;font-size:15px}
+  .cg-menu-grid{gap:4px 10px}
+  .cg-mi{min-height:72px;grid-template-columns:46px minmax(0,1fr) auto}
+  .cg-mi .cg-badge{display:none}
+  .cg-mi-ic{width:46px;height:46px}
+  .cg-mi-ic svg{width:23px;height:23px}
+  .cg-mi-ic img{width:28px;height:28px}
+  .cg-mi b{font-size:17px} .cg-mi small{font-size:14.5px}
+  .cg-menu-side{margin-top:10px;padding:14px 8px 0;border-left:0;border-top:1px solid var(--line)}
+  .cg-favs2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:26px}
+  .cg-favs2[data-cols='3']{grid-template-columns:repeat(3,minmax(0,1fr))}   /* three favourites = one row, not two and one alone */
+  .cg-fav{min-height:56px;font-size:16px}
+  .cg-acct{top:auto;bottom:calc(var(--tabs) - var(--np-h));left:0;right:0;margin-inline:auto;width:min(560px,calc(100% - 2 * var(--gut) + 24px));border-radius:var(--r-sheet);padding-top:22px;transform-origin:50% 100%;animation-name:cg-rise}
+  .cg-acct::before{content:'';position:absolute;top:8px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:var(--line-2)}
+  .cg-pal-box{top:calc(var(--safe-t) + 96px);width:calc(100vw - 2 * var(--gut) + 44px);max-height:calc(100dvh - var(--safe-t) - 96px - var(--tabs) - 24px)}
+  /* the detail is a sheet from the bottom */
+  .drawer-panel{top:auto;left:0;right:0;width:auto;max-height:calc(100dvh - var(--safe-t) - 56px);min-height:50dvh;padding-top:8px;border:0;border-radius:var(--r-sheet) var(--r-sheet) 0 0;transform:translateY(100%)}
+  #drawerBody{padding:0 var(--gut) 28px}
+  /* an app inside Kontrolrum takes the whole screen; "Tilbage" in its strip leaves it */
+  .app-view{inset:0;z-index:45;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l)}
+  .app-bar{min-height:52px;padding:4px 14px}
+  .app-back{display:inline-flex}
+  .app-close,.app-ic{display:none}
+  html.app-open .cg-bar,html.app-open:not(.cg-app-tab) .cg-tabs{display:none}
+  /* a pinned app is a tab (nav.js: html.cg-app-tab): the dock stays under it and the app ends above the dock */
+  html.cg-app-tab .app-view{z-index:30;padding-bottom:var(--tabs)}
+  html.cg-app-tab .cg-tabs::after{display:none}
+  html.cg-app-tab #appView .app-back{display:none}                 /* a tab has no way back – the dock is the way on */
+  html.cg-app-tab #appView .app-ic{display:grid}
+  html.cg-app-tab #appView .app-bar{padding-left:max(var(--gut),var(--safe-l))}
+}
+/* a pinned app is a word of its own (its tab is current), so the app strip's crumb "Tjenester /" would point the wrong way */
+html.cg-app-tab #appView .app-crumb{display:none}
+
+/* SHORT: a phone on its side – icon and word next to each other in a low dock */
+@media (max-width:999px) and (max-height:520px){
+  .cg-brand b{font-size:19px}
+  .cg-brand span{display:none}
+  .cg-avatar{width:40px;height:40px;font-size:15px}
+  .cg-tabs{--dock-in:4px;--dock-gap:8px;--dock-ic:21px;--dock-app:72px}
+  .cg-tab{flex-direction:row;gap:7px;font-size:13px}
+  .cg-tab-ic>.cg-badge{top:-5px;left:calc(100% - 8px);min-width:16px;height:16px;padding:0 4px;font-size:10px}
+  .cg-menu,.cg-menu.with-side{max-height:calc(100dvh - var(--tabs) - var(--bar-h) - 8px);padding-top:8px}
+  .cg-acct{max-height:calc(100dvh - var(--tabs) - var(--bar-h) - 8px)}
+  .cg-menu-intro h3{font-size:22px}
+  .cg-mi{min-height:60px}
+}
+
+/* =====================================================================
+   PHONE < 600: the dock spans the screen, sheets take its width
+   ===================================================================== */
+@media (max-width:599px){
+  .cg-bar{gap:10px}
+  .cg-brand b{font-size:20px}
+  .cg-brand span{display:none}
+  .cg-bar-r{justify-content:flex-end;gap:6px}
+  .cg-search{flex:none;width:44px;height:44px;margin:0;padding:0;background:var(--ctl-bg);justify-content:center}
+  .cg-search span,.cg-search kbd{display:none}
+  .cg-search svg{width:19px;height:19px;color:var(--tx)}
+  .cg-chips .chip{min-height:38px;padding:0 12px;font-size:13.5px}
+  .cg-chips .chip.opt,.cg-chips .mu-chip{display:none}
+  .cg-avatar{width:44px;height:44px;font-size:15px;margin-left:2px}
+  .cg-avatar::after{content:'';position:absolute;inset:-4px}
+  /* five words + the pinned app: Tjenester and Drift become one tab, Mere (iOS keeps a phone's tab bar to five) */
+  /* the dock spans the sheets' width (8 px from the edges) and the app capsule is a little narrower, so each of the five words
+     gets ~60 px: the labels at 12 px (11 read small) and the current word's pill keep air on both sides of "Overblik" */
+  .cg-tabs{--dock-in:4px;--dock-gap:6px;--dock-ic:24px;--dock-app:58px}
+  .cg-tab{gap:4px;font-size:12px;letter-spacing:-.015em}
+  /* the capsule: five equal tabs (Overblik, Styring, Musik, Huset, Mere); beside it ONE round Apps button for every pinned app */
+  .cg-dock-main,.cg-dock-apps{display:none}
+  .cg-dock-phone{display:flex;flex:1 1 0}
+  .cg-dock-phone>.cg-tab{flex:1 1 0;width:auto;min-width:0;margin:0 1px;padding:0 4px}
+  .cg-dock-phone .cg-tab-l{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .cg-dock-round{display:flex;flex:none;width:var(--dock-h);padding:var(--dock-in);border-radius:50%}
+  .cg-dock-round>.cg-tab{flex:1 1 0;border-radius:50%}
+  .cg-tab-apps .cg-tab-ic>.cg-app-st{position:absolute;top:-3px;right:-4px}
+  /* the current tab (user 2026-11-15: "teksten går næsten ud over markeringsomridset"): the pill sits behind the ICON only
+     (52 × 34), the label stands free under it in the tint – it can never touch an edge, whatever the word's length */
+  .cg-dock-phone>.cg-tab:is([aria-current=page],[aria-expanded=true]){background:none}
+  .cg-dock-phone .cg-tab-ic>svg{position:relative;z-index:1}
+  .cg-dock-phone .cg-tab-ic::before{content:'';position:absolute;inset:-5px -14px;border-radius:999px;background:var(--dock-sel);opacity:0;transform:scaleX(.6);transition:opacity var(--t-fast),transform var(--t-fast) var(--ease)}
+  .cg-dock-phone .cg-tab:is([aria-current=page],[aria-expanded=true]) .cg-tab-ic::before{opacity:1;transform:none}
+  .cg-dock-phone>.cg-tab{gap:5px}
+  .cg-dock-phone .cg-tab-ic>.cg-badge{z-index:2}
+  html:is([data-nav=huset],[data-nav=tjenester],[data-nav=drift],[data-nav=apps]) .cg-dock-phone .cg-tab[aria-current=page]:not([aria-expanded=true]) .cg-tab-ic::before{opacity:0}
+  .cg-tab-pair{display:none} .cg-tab-mere{display:flex}
+  .cg-tab-ic>.cg-badge{top:-4px;left:calc(100% - 8px);min-width:16px;height:16px;padding:0 4px;font-size:10px}
+  .cg-npbar{--np-in:6px;bottom:calc(var(--dock-b) + var(--dock-h) + 6px)}
+  .cg-npbar .cg-np-open{gap:11px}
+  .cg-npbar .cg-np-t b{font-size:15px}
+  .cg-npbar .cg-np-t small{font-size:13px}
+  .cg-menu,.cg-menu.with-side{left:max(8px,var(--safe-l));right:max(8px,var(--safe-r));max-height:calc(100dvh - var(--tabs) - var(--safe-t) - 54px);padding:10px 10px 12px}
+  .cg-menu::before{width:36px;margin-bottom:4px}
+  .cg-menu-intro{padding:0 8px 8px;gap:4px 12px}
+  .cg-menu-intro h3{font-size:24px}
+  .cg-menu-intro p{font-size:13.5px}
+  /* the links: one row of equal buttons, icon over label (iOS Maps' action row) – never a capsule left alone on a second row */
+  .cg-menu-links{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin:8px 0 0;padding:0}
+  .cg-menu-links :is(a,button){flex-direction:column;justify-content:center;gap:6px;min-height:62px;padding:8px 6px;border-radius:16px;font-size:13px;line-height:1.15;text-align:center;white-space:normal}
+  .cg-menu-links svg{width:20px;height:20px}
+  .cg-menu-links svg[viewBox="0 0 12 12"]{width:12px;height:12px;margin:4px 0}
+  .cg-menu-links:not(:has(>:nth-child(3))) :is(a,button){flex-direction:row;gap:9px;min-height:48px;font-size:14px}   /* two fit side by side */
+  .cg-menu-links:not(:has(>:nth-child(3))) svg{width:18px;height:18px}
+  .cg-menu-links:not(:has(>:nth-child(3))) svg[viewBox="0 0 12 12"]{width:10px;height:10px;margin:0 2px}
+  /* Mere: the segmented switch is the sheet's title */
+  .cg-menu-seg{display:flex;flex:1 1 100%;margin:0 0 4px}
+  .cg-menu-seg button{flex:1 1 0;gap:7px;font-size:15px}
+  .cg-menu-seg .cg-badge{min-width:17px;height:17px;font-size:10.5px}
+  .cg-menu-intro:has(.cg-menu-seg) h3{display:none}
+  .cg-menu-grid{grid-template-columns:minmax(0,1fr);gap:2px}
+  .cg-menu-grid:is([data-cols="2"],[data-cols="3"],[data-cols="4"]){grid-template-columns:minmax(0,1fr)}
+  .cg-menu-grid>*{grid-column:auto}   /* one list: the six-track spans above do not apply */
+  .cg-mi{min-height:52px;grid-template-columns:40px minmax(0,1fr) auto;gap:14px;padding:6px 12px 6px 8px}
+  .cg-mi-ic{width:40px;height:40px}
+  .cg-mi-ic svg{width:18px;height:18px}
+  .cg-mi-ic img{width:22px;height:22px}
+  .cg-mi b{font-size:15.5px} .cg-mi small{font-size:13px}
+  /* Tjenester: the direct-launch apps first, as a swipeable strip of icons */
+  .cg-menu-side{margin-top:0;order:-1;padding:0 0 6px;border-top:0;min-width:0}
+  .cg-menu.with-side::before{order:-3} .cg-menu.with-side .cg-menu-intro{order:-2}
+  .cg-menu-side h4{display:none}
+  .cg-favs2{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 -10px;padding:2px 18px 12px}
+  .cg-favs2::-webkit-scrollbar{display:none}
+  .cg-fav{display:grid;grid-template-columns:none;justify-items:center;gap:7px;width:60px;min-height:0;margin:0;padding:0;flex:none;font-size:11.5px;color:var(--tx-2);text-align:center}
+  .cg-fav:hover{background:none}
+  .cg-fav img,.cg-fav .mono{width:52px;height:52px;padding:11px;border-radius:16px}
+  .cg-fav .mono{padding:0;font-size:16px}
+  .cg-fav>:not(.nm,img,.mono){display:none}
+  .cg-fav .nm{width:100%;white-space:normal;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}   /* "Bambu Lab P1S" on two lines, not "Bambu L…" */
+  .cg-acct{left:max(8px,var(--safe-l));right:max(8px,var(--safe-r));margin-inline:0;bottom:calc(var(--tabs) - var(--np-h));width:auto;max-height:calc(100dvh - var(--tabs) - var(--safe-t) - 54px);padding:22px 10px 10px}
+  .cg-acct-row{min-height:52px;font-size:15px}
+  .cg-pal-box{top:0;left:0;width:100%;max-height:none;height:100dvh;transform:none;border:0;border-radius:0;padding-top:var(--safe-t);background:var(--bg-2);-webkit-backdrop-filter:none;backdrop-filter:none;animation:cg-fade var(--t) linear}
+  .cg-pal-in{height:62px;padding:0 var(--gut)}
+  .cg-pal-in input{font-size:18px}
+  .cg-pal-body{padding:12px 8px calc(18px + var(--safe-b))}
+  .cg-pal-cols{grid-template-columns:minmax(0,1fr);row-gap:14px}
+  .cg-pi{font-size:15.5px}
+  .cg-page{padding-bottom:40px}
+  .cg-foot{margin-top:40px;font-size:12px}
+  .modal-panel{width:100%;max-height:none;height:100dvh;border:0;border-radius:0;padding-top:var(--safe-t)}
+  .drawer-panel{max-height:none;top:0;border:0;border-radius:0;padding-top:calc(var(--safe-t) + 4px)}
+  .app-lbl{display:none}
+  .app-acts .btn{width:44px;min-height:44px;padding:0}
+}
+
+/* QA1 #7/#9 – touch targets: every now-playing button is at least 44 × 44 where fingers are used (TOUCH-SIZE string, base.css). */
+@media (max-width:999px), (max-width:1279px) and (orientation:landscape), (max-width:1279px) and (hover:none), (max-width:1279px) and (any-pointer:coarse){
+  .cg-np .cg-np-btn{width:max(44px,calc(var(--ctl) - 4px));height:max(44px,calc(var(--ctl) - 4px))}
+}
+
+/* ---------- a pinned app in the bar and the dock (nav.js: a service with navLink – FleetDeck "PC"): the app's own icon,
+   its short name; a dot when it is down or warns. A link (inside Kontrolrum via data-app), styled as the words. ---------- */
+.cg-nav-app{text-decoration:none}
+/* the app names stay. When the bar is full it gives way in steps, measured by fitBar (nav.js): the search becomes its icon, the words move closer, and only then the names go. The narrowest bars keep two apps (the rest are under Tjenester) */
+.cg-bar.fit-search .cg-search{flex:none;width:var(--ctl);padding:0;justify-content:center}
+.cg-bar.fit-search .cg-search>:not(svg){display:none}
+.cg-bar.fit-tight{gap:12px}
+.cg-bar.fit-tight .cg-nav{gap:0}
+.cg-bar.fit-tight .cg-nav-i{padding-inline:8px;gap:5px}
+.cg-bar.fit-icons .cg-nav-app{padding-inline:9px}
+.cg-bar.fit-icons .cg-nav-app .cg-nav-l{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (max-width:1199px){.cg-nav-many .cg-nav-app~.cg-nav-app~.cg-nav-app{display:none}}
+.cg-nav-app>:is(img,.mono){flex:none;width:20px;height:20px;border-radius:6px;object-fit:cover}
+.cg-nav-app>.mono{display:grid;place-items:center;font:700 11px/1 var(--sans);color:#fff}
+.cg-nav-app>svg.cg-app-glyph{width:19px;height:19px;opacity:1;stroke-width:1.8;transform:none}   /* a line glyph like the dock's (nav.js APP_GLYPH) */
+.cg-app-st{position:absolute;top:6px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 2px var(--glass-solid)}
+.cg-tab-ic>.cg-app-st{top:-3px;right:-3px;width:9px;height:9px}
+.cg-app-st.down{background:var(--crit)}
+
+/* =====================================================================
+   THE TAB BAR (1.77) – owner 2026-11-18 in the iPhone app: "Menuen i bunden skal altså designes helt om, gerne mere lækre
+   farvede ikoner, og så skal den passe til skærmen". Option B "iOS-faner" (docs/dock-design.md): ONE bar across the whole
+   width at the bottom edge – it fits the screen like the system's own tab bar: no capsules floating beside each other, no
+   gaps at the sides, the home indicator inside the bar's own bottom padding (--dock-b from env(safe-area-inset-bottom),
+   base.css). Each word has its own colour: a white glyph on a tile in the section's kind colour (nav.js DOCK_IC). The current
+   word: its tile gets a ring in its colour and lifts, the label turns bold and primary. Five tabs at most on a phone
+   (Overblik · Styring · Musik · Huset · Mere); the pinned apps sit at the top of Mere. Tablets and the Kiosk: the same bar,
+   the words centred (max --dock-w), a pinned app after a hairline. A phone on its side: icon and word side by side.
+   > #tabBar.cg-tabs > i.cg-dock-bar (the material) + .cg-dock… > .cg-tab > .cg-tab-ic.cg-ti[data-ti] (svg + .cg-badge) + .cg-tab-l
+   ===================================================================== */
+.cg-dock-bar{display:none}
+.cg-ti{--ti:var(--k-neutral)}
+.cg-ti[data-ti=home]{--ti:var(--k-heat)}
+.cg-ti[data-ti=styring]{--ti:#ffc300}
+.cg-ti[data-ti=bil]{--ti:#22b8cf}
+.cg-ti[data-ti=musik]{--ti:var(--k-music)}
+.cg-ti[data-ti=huset]{--ti:var(--k-safe)}
+.cg-ti[data-ti=tjenester]{--ti:var(--k-server)}
+.cg-ti[data-ti=drift]{--ti:var(--k-people)}
+.cg-ti[data-ti=apps]{--ti:var(--k-media)}
+@media (max-width:999px), (max-width:1279px) and (orientation:portrait) and (hover:none), (max-width:1279px) and (orientation:portrait) and (any-pointer:coarse){
+  .cg-tabs{--ti-s:34px;--dock-gap:0px;justify-content:center;gap:0;padding:0 max(12px,var(--safe-r)) var(--dock-b) max(12px,var(--safe-l))}
+  /* the material: the bar's own glass from its top edge to the bottom of the screen, a hairline on top (above the wallpaper
+     backplate, so the page never shows under or beside it) */
+  .cg-dock-bar{display:block;position:absolute;z-index:-1;left:0;right:0;bottom:0;height:calc(var(--dock-h) + var(--dock-b));background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:inset 0 1px 0 var(--glass-line),0 -10px 30px -18px rgba(0,0,0,.35);pointer-events:none}
+  /* the capsules are gone: the groups are rows in the bar */
+  .cg-tabs .cg-dock{flex:0 1 auto;height:var(--dock-h);padding:0;border:0;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+  .cg-tabs .cg-dock-main{flex:0 1 calc(var(--dock-w) - var(--dock-app))}
+  .cg-tabs .cg-dock-apps{position:relative;margin-left:6px;padding-left:6px}
+  .cg-tabs .cg-dock-apps::before{content:'';position:absolute;left:0;top:22%;bottom:22%;width:1px;background:var(--line-2)}
+  .cg-tab{gap:6px;padding:6px 2px 4px;border-radius:16px;color:var(--tx-2);font-weight:560;-webkit-tap-highlight-color:transparent}
+  .cg-tab:is([aria-current=page],[aria-expanded=true]){background:none;color:var(--tx);font-weight:680}
+  /* the tile */
+  .cg-tab-ic.cg-ti{width:var(--ti-s);height:var(--ti-s);border-radius:calc(var(--ti-s) * .28);color:#fff;
+    background:linear-gradient(165deg,color-mix(in srgb,var(--ti) 62%,#fff) 0%,var(--ti) 52%,color-mix(in srgb,var(--ti) 84%,#000) 100%);
+    box-shadow:inset 0 .5px 0 rgba(255,255,255,.5),inset 0 -.5px 0 rgba(0,0,0,.12),0 1px 2px rgba(0,0,0,.22);
+    transition:transform var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease),filter var(--t-fast)}
+  .cg-tab-ic.cg-ti>svg{width:60%;height:60%;stroke-width:2.15;color:#fff;filter:drop-shadow(0 .5px .6px rgba(0,0,0,.28))}
+  .cg-tab-ic.cg-ti>svg .f{fill:currentColor;stroke:none}
+  .cg-tab-ic.cg-ti::before{display:none}
+  /* the others step back a little, so the current one reads at a glance – in both themes */
+  .cg-tab:not([aria-current=page],[aria-expanded=true]) .cg-ti{filter:saturate(.82) brightness(.97)}
+  .cg-tab:is([aria-current=page],[aria-expanded=true]) .cg-ti{transform:translateY(-1px) scale(1.06);box-shadow:inset 0 .5px 0 rgba(255,255,255,.5),0 0 0 2px var(--glass-solid,var(--bg)),0 0 0 4px color-mix(in srgb,var(--ti) 70%,transparent),0 6px 14px -6px color-mix(in srgb,var(--ti) 80%,transparent)}
+  .cg-tab:is([aria-current=page],[aria-expanded=true]) .cg-tab-ic.cg-ti>svg,html[data-nav] .cg-tab[aria-current=page] .cg-tab-ic.cg-ti>svg{color:#fff;stroke-width:2.3}
+  .cg-tab-l{line-height:1.25;padding-bottom:1px}
+  /* one current tab at a time: while a sheet is open the page's own word goes quiet (as before) */
+  html:is([data-nav=huset],[data-nav=tjenester],[data-nav=drift],[data-nav=apps]) .cg-tab[aria-current=page]:not([aria-expanded=true]){color:var(--tx-2);font-weight:560}
+  html:is([data-nav=huset],[data-nav=tjenester],[data-nav=drift],[data-nav=apps]) .cg-tab[aria-current=page]:not([aria-expanded=true]) .cg-ti{transform:none;box-shadow:inset 0 .5px 0 rgba(255,255,255,.5),0 1px 2px rgba(0,0,0,.22);filter:saturate(.82) brightness(.97)}
+  .cg-tab-ic.cg-ti>.cg-badge{top:-6px;left:calc(100% - 12px);min-width:19px;height:19px;padding:0 5px;font-size:11px;box-shadow:0 0 0 2px var(--glass-solid,var(--bg))}
+  .cg-tab-ic>img,.cg-tab-ic>.mono{width:var(--ti-s);height:var(--ti-s);border-radius:calc(var(--ti-s) * .28)}
+  .cg-tab-app .cg-tab-ic{width:var(--ti-s);height:var(--ti-s)}
+  .cg-tab-app[aria-current=page] .cg-tab-ic>:is(img,.mono){box-shadow:0 0 0 2px var(--glass-solid,var(--bg)),0 0 0 4px color-mix(in srgb,var(--tint) 70%,transparent)}
+  /* the press: the tile gives way like a key (haptics you can see); with reduced motion only the colour answers */
+  .cg-tab:active{transform:none}
+  .cg-tab:active .cg-ti,.cg-tab:active .cg-tab-ic>img{transform:scale(.86);transition-duration:60ms}
+  .cg-tab:active .cg-tab-l{opacity:.7}
+  .cg-tabs .cg-dock-main>.cg-tab{flex:1 1 0;width:auto;max-width:118px}
+  .cg-tabs .cg-dock-apps>.cg-tab{flex:none;width:clamp(72px,11vw,104px)}
+  .cg-tabs .cg-dock-main{justify-content:center}
+  .cg-npbar{bottom:calc(var(--dock-b) + var(--dock-h) + 8px)}
+}
+@media (max-width:999px) and (prefers-reduced-motion:reduce), (max-width:1279px) and (orientation:portrait) and (hover:none) and (prefers-reduced-motion:reduce){
+  .cg-tab-ic.cg-ti,.cg-tab:active .cg-ti,.cg-tab:active .cg-tab-ic>img{transition:none;transform:none}
+  .cg-tab:is([aria-current=page],[aria-expanded=true]) .cg-ti{transform:none}
+  .cg-tab:active .cg-ti{filter:brightness(.8)}
+}
+/* a phone on its side: icon and word side by side, a low bar; the words keep their own width, centred */
+@media (max-width:999px) and (max-height:520px){
+  .cg-tabs{--ti-s:26px}
+  .cg-tab{flex-direction:row;gap:8px;padding:0 10px;font-size:13.5px}
+  .cg-tabs .cg-dock-main>.cg-tab,.cg-tabs .cg-dock-apps>.cg-tab{flex:0 1 auto;max-width:none}
+  .cg-tabs .cg-dock-main{flex:0 1 auto;gap:2px}
+  .cg-tab-ic.cg-ti>.cg-badge{top:-7px;left:calc(100% - 13px);min-width:17px;height:17px;padding:0 4px;font-size:10px}
+  @media (prefers-reduced-motion:no-preference){.cg-tab:is([aria-current=page],[aria-expanded=true]) .cg-ti{transform:scale(1.04)}}
+}
+/* PHONE: five equal tabs across the screen; the round Apps button only where there is no Mere (the apps are in Mere) */
+@media (max-width:599px){
+  .cg-tabs{--ti-s:30px;padding-left:max(4px,var(--safe-l));padding-right:max(4px,var(--safe-r))}
+  .cg-tabs .cg-dock-phone{flex:1 1 0}
+  .cg-dock-phone>.cg-tab{margin:0;padding:4px 0 2px;gap:4px;justify-content:flex-start;font-size:12px;letter-spacing:-.01em}
+  .cg-dock-phone .cg-tab-l{max-width:calc(100% - 4px)}
+  .cg-tabs:has(.cg-tab-mere) .cg-dock-round{display:none}
+  .cg-tabs .cg-dock-round{flex:1 1 0;width:auto;padding:0;border-radius:0}
+  .cg-tabs .cg-dock-round>.cg-tab{border-radius:16px}
+  .cg-tabs .cg-dock-round>.cg-tab::after{content:'Apps';font-size:12px}
+  /* Mere's apps: the pinned apps the sheet does not already show, as the same swipeable icons as Tjenester's strip (.cg-fav) */
+  .cg-mere-apps{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;flex:1 1 100%;min-width:0;margin:6px -10px 8px;padding:2px 10px 4px}
+  .cg-mere-apps::-webkit-scrollbar{display:none}
+  .cg-mere-app{display:grid;justify-items:center;align-content:start;gap:7px;flex:none;width:60px;font-size:11.5px;color:var(--tx-2);text-align:center;text-decoration:none}
+  .cg-mere-app .cg-app-ic{position:relative;display:block;width:52px;height:52px}
+  .cg-mere-app .cg-app-ic>:is(img,.mono){display:grid;place-items:center;box-sizing:border-box;width:52px;height:52px;padding:11px;border-radius:16px;background:var(--app-bg);object-fit:contain}
+  .cg-mere-app .cg-app-ic>.mono{padding:0;font:650 16px/1 var(--sans);color:#fff}
+  .cg-mere-app[aria-current=page] .cg-app-ic>:is(img,.mono){box-shadow:0 0 0 2px var(--tint)}
+  .cg-mere-app:active .cg-app-ic{opacity:.7}
+  .cg-mere-app .nm{width:100%;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+}
+.cg-mere-apps{display:none}
+@media (max-width:599px){.cg-menu-intro .cg-mere-apps{display:flex}}
+
+/* ---------- the iOS app 2.0 (github kontrolrum-ios, docs/kontrolrum-aendringer.md): official hooks, so the app does not
+   depend on the internal class names. html.kr-native-tabs = the app draws its own tab bar (design B): no web bar, no strip,
+   no room kept for them. html.kr-chrome-c = the app's glass status pill sits on the title's place (design C): the title
+   keeps its box (the app measures it) but is not drawn. ---------- */
+html.kr-native-tabs :is(nav#tabBar,#cgNpStrip){display:none!important}
+html.kr-native-tabs{--tabs:0px!important;--dock-h:0px!important}
+html.kr-chrome-c .cg-brand{visibility:hidden;pointer-events:none}
+
+/* The bar's words wear the same 20 px tile as the pinned apps' logos */
+.cg-nav-i{gap:7px}
+.cg-nav-i>.cg-nav-tile{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:6px;color:#fff;background:linear-gradient(180deg,color-mix(in srgb,var(--ti) 86%,#fff),var(--ti))}
+.cg-nav-i>.cg-nav-tile>svg{width:14px;height:14px;opacity:1;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transform:none}
+.cg-nav-i>.cg-nav-tile>svg .f{fill:currentColor;stroke:none}
+@media (max-width:2399px){.cg-search kbd{display:none}}   /* the bar holds six words and the pinned apps: the search keeps its room */

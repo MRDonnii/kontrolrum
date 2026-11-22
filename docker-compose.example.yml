@@ -1,0 +1,15 @@
+# Kontrolrum med Docker Compose (uden Unraid). Kopiér til docker-compose.yml, ret stierne og kør: docker compose up -d
+# Åbn derefter http://<maskinens-ip>:8470, opret administratoren og følg den første opsætning.
+services:
+  kontrolrum:
+    image: ghcr.io/mrdonnii/kontrolrum:latest
+    restart: unless-stopped
+    ports:
+      - "8470:8470"            # Kontrolrums side
+      - "8480-8519:8480-8519"  # én port pr. tjeneste med automatisk login
+    environment:
+      TZ: Europe/Copenhagen
+      PROXY_PORTS: "8480-8519"
+    volumes:
+      - ./data:/data           # indstillinger, brugere og nøgler – tag backup af den
+      # - /sti/til/backup:/backup:ro   # valgfri: siden Backup ser, hvor gamle backups er

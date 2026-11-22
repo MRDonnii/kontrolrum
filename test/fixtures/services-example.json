@@ -1,0 +1,15 @@
+[
+  {"id": "home-assistant", "name": "Home Assistant", "group": "hjem", "url": "https://ha.example.com/", "apiUrl": "http://192.168.1.5:8123/", "icon": "home-assistant.svg", "special": "ha", "probe": "server", "note": "Eksempel"},
+  {"id": "uptime-kuma", "name": "Uptime Kuma", "group": "server", "url": "http://192.168.1.10:3001/", "icon": "uptime-kuma.svg", "probe": "server"},
+  {"id": "unraid", "name": "Unraid", "group": "server", "url": "http://192.168.1.10/", "icon": "unraid.svg", "special": "unraid", "probe": "server"},
+  {"id": "glances", "name": "Glances", "group": "server", "url": "http://192.168.1.10:61208/", "icon": "glances.svg", "probe": "server"},
+  {"id": "immich", "name": "Immich", "group": "medier", "url": "http://192.168.1.10:2283/", "icon": "immich.svg", "probe": "server"},
+  {"id": "music-assistant", "name": "Music Assistant", "group": "medier", "url": "http://192.168.1.10:8095/", "icon": "music-assistant.svg", "probe": "server"},
+  {"id": "unifi", "name": "UniFi", "group": "netvaerk", "url": "https://192.168.1.1/", "icon": "unifi.svg", "special": "unifi", "probe": "server"},
+  {"id": "adguard", "name": "AdGuard Home", "group": "netvaerk", "url": "http://192.168.1.2/", "icon": "adguard.svg", "special": "adguard-ha", "probe": "server"},
+  {"id": "plex", "name": "Plex", "group": "medier", "url": "http://192.168.1.10:32400/web", "icon": "plex.svg", "probe": "server"},
+  {"id": "sonarr", "name": "Sonarr", "group": "medier", "url": "http://192.168.1.10:8989/", "icon": "sonarr.svg", "probe": "server"},
+  {"id": "radarr", "name": "Radarr", "group": "medier", "url": "http://192.168.1.10:7878/", "icon": "radarr.svg", "probe": "server"},
+  {"id": "dantherm", "name": "Dantherm", "loginType": "dantherm", "navLink": true, "order": 1000, "group": "hjem", "url": "http://192.168.1.12:8080/", "icon": "dantherm.svg", "probe": "server", "note": "Ventilation · eksempel", "source": "manual"},
+  {"id": "kiosk", "name": "Kiosk Warden", "loginType": "warden", "navLink": true, "order": 1001, "group": "hjem", "url": "http://192.168.1.11:8080/", "icon": "kiosk.svg", "probe": "server", "note": "Vægskærm · eksempel", "source": "manual"}
+]

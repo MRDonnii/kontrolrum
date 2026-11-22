@@ -1,0 +1,776 @@
+{
+  "_comment": "Et udfyldt EKSEMPEL på en installations lokale opsætning (DATA_DIR/site.json) til tests. Neutrale navne og adresser.",
+  "_created": "2026-01-01T00:00:00.000Z",
+  "_by": "test",
+  "ha": {
+    "url": "http://192.168.1.25:8123",
+    "browserUrl": "",
+    "openUrl": "https://ha.example.com",
+    "patterns": [
+      "^switch\\.(teknikrum_)?tower_(container|vm)_",
+      "^sensor\\.(teknikrum_)?tower_(cpu_usage|cpu_power|ram_usage|ram_used|cpu_temperature|unraid_version_2|up_since|active_notifications|container_updates_available|array_state|array_usage|docker_total_cpu|docker_total_memory|docker_total_memory_used|parity_progress)$",
+      "^sensor\\.(teknikrum_)?tower_(disk|share)_.*_usage$",
+      "^binary_sensor\\.tower_(array_started|parity_check_running|mover_active)$",
+      "^sensor\\.(net_main_clients_2|net_iot_clients|net_iot_2_4ghz_clients|net_guest_clients|net_other_clients|net_main_cpu_utilization_2|net_main_memory_utilization_2|net_main_state|net_main_uptime_2)$",
+      "^sensor\\.[a-z0-9_]*(_ap|net_us[a-z0-9_]*)_state$",
+      "^(sensor|switch)\\.adguard_home_",
+      "^sensor\\.10_0_0_11_(cpu_usage|memory_use_percent|disk_usage|uptime|package_id_0_temperature)$",
+      "^sensor\\.system_monitor_",
+      "^person\\.",
+      "^media_player\\.",
+      "^weather\\.",
+      "^sensor\\.(home_assistant_uptime|backup_last_successful_automatic_backup|backup_next_scheduled_automatic_backup|ops_db_health_score)$",
+      "^binary_sensor\\.backups_stale$",
+      "^event\\.[a-z0-9_]+_doorbell$"
+    ],
+    "actionPatterns": [
+      "^switch\\.(teknikrum_)?tower_(container|vm)_",
+      "^switch\\.adguard_home_[a-z0-9_]+_protection$",
+      "^light\\.[a-z0-9_]*bambulab[a-z0-9_]*_chamber_light$"
+    ],
+    "containerPattern": "^switch\\.(teknikrum_)?tower_container_{slug}$",
+    "unraid": "tower",
+    "adguard": "adguard_home_dns1",
+    "panels": {
+      "unraid": [
+        "^(sensor|binary_sensor|switch)\\.(teknikrum_)?tower_"
+      ],
+      "unifi": [
+        "^sensor\\.(net_|other_)",
+        "_ap_state$"
+      ]
+    }
+  },
+  "overview": {
+    "weather": "weather.dmi_vejr",
+    "outdoorTemp": "sensor.wavin_calefa_2_udetemperatur_ut",
+    "price": "sensor.stromligning_current_price_vat",
+    "power": "sensor.husforbrug_uden_billader",
+    "alarm": "alarm_control_panel.hjem_protect_alarm_manager",
+    "carName": "Minbil",
+    "carBattery": "sensor.minbil_battery",
+    "carRange": "sensor.minbil_range",
+    "haCore": "update.home_assistant_core_update",
+    "camFallback": "indgang",
+    "camFallback2": "hoveddor",
+    "vehicleCams": [
+      "indgang",
+      "hoveddor"
+    ],
+    "weatherPrefix": "dmi_vejr",
+    "camWhen": {
+      "3d_printer": [
+        {
+          "entity": "sensor.bambulab_p1s_print_status",
+          "states": [
+            "running",
+            "prepare",
+            "pause"
+          ]
+        }
+      ],
+      "laser_maskine": [
+        {
+          "entity": "sensor.laser_current",
+          "above": 0.05
+        },
+        {
+          "entity": "switch.laser",
+          "states": [
+            "on"
+          ]
+        }
+      ]
+    }
+  },
+  "updates": {
+    "manual": [
+      "^update\\.(teknikrum_)?tower_container_(spamfilter|kontrolrum)(_[a-z0-9]+)?_update$"
+    ],
+    "unraidCheck": "00:10"
+  },
+  "energy": {
+    "house": "sensor.dagligt_husforbrug_uden_bil",
+    "houseMonth": "sensor.manedlig_stromforbrug",
+    "groups": [
+      {
+        "title": "Husstanden",
+        "items": [
+          {
+            "name": "Strøm",
+            "icon": "bolt",
+            "month": "sensor.strompris_denne_maned"
+          },
+          {
+            "name": "Fjernvarme",
+            "icon": "fire",
+            "month": "sensor.fjernvarmepris_denne_maned"
+          },
+          {
+            "name": "Vand",
+            "icon": "water",
+            "today": "sensor.vandmaler_dagens_pris",
+            "month": "sensor.vandmaler_manedens_pris"
+          }
+        ]
+      },
+      {
+        "title": "Apparater",
+        "items": [
+          {
+            "name": "Bilopladning",
+            "icon": "car",
+            "today": "sensor.minbil_home_charging_cost_today",
+            "month": "sensor.bilopladning_pris_maanedlig",
+            "total": "sensor.minbil_charging_cost_this_year"
+          },
+          {
+            "name": "Varmepumpe stue",
+            "icon": "fan",
+            "today": "sensor.varmepumpe_stuen_cost_today",
+            "month": "sensor.varmepumpe_stuen_cost_this_month"
+          },
+          {
+            "name": "Varmepumpe køkken",
+            "icon": "fan",
+            "today": "sensor.varmepumpe_kokken_cost_today",
+            "month": "sensor.varmepumpe_kokken_cost_this_month"
+          },
+          {
+            "name": "Varmepumpe garage",
+            "icon": "fan",
+            "today": "sensor.varmepumpe_garagen_cost_today",
+            "month": "sensor.varmepumpe_garagen_cost_this_month"
+          },
+          {
+            "name": "Poolpumpe",
+            "icon": "pool",
+            "today": "sensor.poolpumpe_pris_i_dag",
+            "total": "sensor.poolpumpe_pris_total"
+          },
+          {
+            "name": "Carl PlayStation",
+            "icon": "game",
+            "today": "sensor.carl_playstation_pris_i_dag",
+            "total": "sensor.carl_playstation_pris_total"
+          },
+          {
+            "name": "Dina PlayStation",
+            "icon": "game",
+            "today": "sensor.dina_playstation_pris_i_dag",
+            "total": "sensor.dina_playstation_pris_total"
+          }
+        ]
+      },
+      {
+        "title": "Pr. kørsel (anslået)",
+        "kind": "per",
+        "items": [
+          {
+            "name": "Opvaskemaskine",
+            "icon": "dish",
+            "per": "sensor.opvaskemaskine_estimeret_pris"
+          },
+          {
+            "name": "Vaskemaskine",
+            "icon": "wash",
+            "per": "sensor.vaskemaskine_estimeret_pris"
+          },
+          {
+            "name": "Tørretumbler",
+            "icon": "dryer",
+            "per": "sensor.torretumbler_estimeret_pris"
+          }
+        ]
+      },
+      {
+        "title": "Rumvarme denne måned (Room Energy Optimizer)",
+        "auto": "^sensor\\.rumenergioptimering_(.+)_estimated_cost_this_month$",
+        "autoKey": "month",
+        "sort": true
+      }
+    ]
+  },
+  "backups": {
+    "dir": "/backup",
+    "usage": "sensor.tower_share_backup_usage",
+    "items": [
+      {
+        "id": "kopia",
+        "name": "Kopia → fjernlager (natlig)",
+        "status": ".kopia-status.json",
+        "warnH": 30,
+        "critH": 72
+      },
+      {
+        "id": "kopia-verify",
+        "name": "Kopia: kontrol og prøve-gendannelse",
+        "status": ".kopia-verify.json",
+        "warnH": 192,
+        "critH": 360
+      },
+      {
+        "id": "kiosk-mirror",
+        "name": "Kiosk → Unraid (spejl)",
+        "status": ".kiosk-status.json",
+        "warnH": 30,
+        "critH": 72,
+        "missing": "Ikke sat op endnu"
+      },
+      {
+        "id": "ha",
+        "name": "Home Assistant (automatisk)",
+        "entity": "sensor.backup_last_successful_automatic_backup",
+        "next": "sensor.backup_next_scheduled_automatic_backup",
+        "warnH": 30,
+        "critH": 72
+      },
+      {
+        "id": "ha-files",
+        "name": "HA-backups på Unraid",
+        "glob": "^automatic_backup_.*\\.tar$",
+        "warnH": 30,
+        "critH": 72
+      },
+      {
+        "id": "mariadb",
+        "name": "MariaDB-dump (HA-historik)",
+        "dir": "mariadb",
+        "glob": "\\.sql\\.gz$",
+        "warnH": 30,
+        "critH": 72
+      },
+      {
+        "id": "postgresql",
+        "name": "PostgreSQL-dump",
+        "dir": "postgresql",
+        "glob": "\\.sql\\.gz$",
+        "warnH": 30,
+        "critH": 72
+      },
+      {
+        "id": "redis",
+        "name": "Redis-dump",
+        "dir": "redis",
+        "glob": "\\.rdb\\.gz$",
+        "warnH": 30,
+        "critH": 72
+      },
+      {
+        "id": "kiosk",
+        "name": "Kiosk (8400T)",
+        "entity": "sensor.kiosk_1_last_backup",
+        "warnH": 192,
+        "critH": 744
+      },
+      {
+        "id": "trueguard",
+        "name": "TrueGuard MZ",
+        "entity": "sensor.garagen_trueguard_mz_seneste_backup",
+        "warnH": 192,
+        "critH": 744
+      }
+    ],
+    "note": "Kopia tager hver nat kl. 03.30 alt herunder med til fjernlager (krypteret). Søndag kontrolleres 2 % af filerne, og den første søndag i måneden hentes et databasedump og en HA-backup tilbage som prøve."
+  },
+  "familyHa": {
+    "items": [
+      {
+        "id": "own",
+        "name": "Hjemme",
+        "place": "vores eget HA",
+        "own": true,
+        "exclude": "tesla_123456"
+      },
+      {
+        "id": "erik",
+        "name": "Erik",
+        "place": "Annas HA",
+        "url": "https://ha-anna.example.com"
+      },
+      {
+        "id": "bo",
+        "name": "Bo",
+        "place": "Landet",
+        "url": "https://ha-bo.example.com",
+        "updates": true
+      }
+    ]
+  },
+  "health": {
+    "unraidUrl": "http://192.168.1.10",
+    "hch5Url": "http://192.168.1.12:8080",
+    "kioskUrl": "http://192.168.1.11:8080",
+    "scrubDays": 40,
+    "backups": [
+      "kopia",
+      "kopia-verify",
+      "kiosk-mirror",
+      "ha",
+      "mariadb"
+    ],
+    "backupTitle": "Kopia → fjernlager",
+    "diskPattern": "^binary_sensor\\.(teknikrum_)?tower_disk_.+_health$",
+    "watch": {
+      "zaptec": "binary_sensor.lader_online",
+      "zaptecAuto": "automation.vagt_genindlaes_zaptec_ved_tabt_forbindelse",
+      "fleet": "sensor.minbil_battery_level",
+      "fleetAuto": "automation.vagt_genindlaes_tesla_fleet_ved_tabt_forbindelse",
+      "custom": "binary_sensor.minbil_charger",
+      "customAuto": "automation.vagt_genindlaes_tesla_custom_nar_den_haenger",
+      "carData": "sensor.minbil_data_last_update_time",
+      "cfProblem": "binary_sensor.cloudflare_tunnel_problem",
+      "cfConn": "sensor.cloudflare_ha_tunnel_forbindelser",
+      "cfErr": "sensor.cloudflare_ha_tunnel_fejl",
+      "cfAuto": "automation.cloudflare_vagt_tunnel_problem",
+      "tvProb": "sensor.termostatvagt_problemer",
+      "tvFejl": "sensor.termostatvagt_fejl",
+      "tvBat": "sensor.termostatvagt_batteri",
+      "tvKold": "sensor.termostatvagt_kolde_rum",
+      "tvFrossen": "sensor.termostatvagt_frosne_maalinger",
+      "tvAuto": "automation.termostatvagt_besked_ved_nye_problemer",
+      "bvKrit": "sensor.batterivagt_kritisk_antal",
+      "bvLav": "sensor.batterivagt_lavt_antal",
+      "bvIkke": "sensor.batterivagt_ikke_rapporteret_antal",
+      "bvAuto": "automation.batterivagt_enhed_offline",
+      "roe": "binary_sensor.rumenergioptimering_data_problem",
+      "dmiT": "sensor.dmi_vejr_temperatur",
+      "dmiW": "weather.dmi_vejr",
+      "dpAuto": "automation.varme_besked_ved_dataproblem_rumoptimering_og_dmi",
+      "hch5": "sensor.dantherm_hch5_controller_effektivt_niveau",
+      "hac1": "binary_sensor.dantherm_hch_passivelink_hac1_connection",
+      "hch5Auto": "automation.dantherm_styring_offline",
+      "kHealth": "binary_sensor.kiosk_1_kiosk_health",
+      "kStatus": "sensor.kiosk_1_status",
+      "kBeat": "sensor.kiosk_1_heartbeat",
+      "kErr": "sensor.kiosk_1_errors",
+      "kUpd": "update.kiosk_1_kiosk_warden_update",
+      "kSys": "update.kiosk_1_system_updates",
+      "kReboot": "binary_sensor.kiosk_1_reboot_required",
+      "kVer": "sensor.kiosk_1_version",
+      "kDetail": "sensor.kiosk_1_health_detail",
+      "arr": "sensor.tower_array_state",
+      "dDis": "binary_sensor.tower_disks_disabled",
+      "dMiss": "binary_sensor.tower_disks_missing",
+      "dInv": "binary_sensor.tower_disks_invalid",
+      "dHealth": "sensor.tower_disk_health",
+      "parity": "binary_sensor.tower_parity_check_running",
+      "mdb": "switch.teknikrum_tower_container_mariadb_12_3_lts"
+    }
+  },
+  "cloudflare": {
+    "pollMin": 5,
+    "holdMin": 5,
+    "holdPolls": 2,
+    "minConnections": 4,
+    "ignore": [
+      "Eksempel-tunnel"
+    ],
+    "ignoreHosts": [],
+    "errorRate": {
+      "warnPct": 5,
+      "critPct": 25,
+      "minErrors": 20
+    }
+  },
+  "music": {
+    "defaultPlayer": "media_player.kontrolrum_pc"
+  },
+  "passkeyHosts": [
+    "kontrolrum.example.com"
+  ],
+  "appDomain": "example.com",
+  "heat": {
+    "mode": "input_select.house_mode",
+    "rooms": [
+      "climate.stue",
+      "climate.spisestue",
+      "climate.kokken",
+      "climate.kontor",
+      "climate.carl",
+      "climate.dina",
+      "climate.garagen"
+    ],
+    "floors": [
+      {
+        "name": "Badeværelse",
+        "entity": "input_number.calefa_badevaerelse_maal",
+        "temp": "sensor.temp_fugtighed_badevaerelse_temperature"
+      },
+      {
+        "name": "Lille WC",
+        "entity": "input_number.calefa_lille_wc_maal",
+        "temp": "sensor.temp_fugtighed_lille_wc_temperature"
+      }
+    ],
+    "pumps": [
+      {
+        "entity": "climate.varmepumpe_stuen",
+        "use": "input_boolean.varmekilde_brug_stuen"
+      },
+      {
+        "entity": "climate.varmepumpe_kokken",
+        "use": "input_boolean.varmekilde_brug_kokken"
+      },
+      {
+        "entity": "climate.varmepumpe_garagen",
+        "use": "input_boolean.varmekilde_brug_garagen"
+      }
+    ],
+    "sourceAuto": "input_boolean.varmekilde_automatik",
+    "roomUse": {
+      "climate.stue": {
+        "power": "sensor.rumenergioptimering_stue_estimated_heat_output",
+        "costMonth": "sensor.rumenergioptimering_stue_estimated_cost_this_month",
+        "valve": "sensor.rumenergioptimering_stue_valve_opening"
+      },
+      "climate.spisestue": {
+        "power": "sensor.rumenergioptimering_spisestue_estimated_heat_output",
+        "costMonth": "sensor.rumenergioptimering_spisestue_estimated_cost_this_month",
+        "valve": "sensor.rumenergioptimering_spisestue_valve_opening"
+      },
+      "climate.kokken": {
+        "power": "sensor.rumenergioptimering_kokken_estimated_heat_output",
+        "costMonth": "sensor.rumenergioptimering_kokken_estimated_cost_this_month",
+        "valve": "sensor.rumenergioptimering_kokken_valve_opening"
+      },
+      "climate.kontor": {
+        "power": "sensor.rumenergioptimering_kontor_estimated_heat_output",
+        "costMonth": "sensor.rumenergioptimering_kontor_estimated_cost_this_month",
+        "valve": "sensor.rumenergioptimering_kontor_valve_opening"
+      },
+      "climate.carl": {
+        "power": "sensor.rumenergioptimering_carl_estimated_heat_output",
+        "costMonth": "sensor.rumenergioptimering_carl_estimated_cost_this_month",
+        "valve": "sensor.rumenergioptimering_carl_valve_opening"
+      },
+      "climate.dina": {
+        "power": "sensor.rumenergioptimering_dina_estimated_heat_output",
+        "costMonth": "sensor.rumenergioptimering_dina_estimated_cost_this_month",
+        "valve": "sensor.rumenergioptimering_dina_valve_opening"
+      },
+      "climate.garagen": {
+        "power": "sensor.rumenergioptimering_garagen_estimated_heat_output",
+        "costMonth": "sensor.rumenergioptimering_garagen_estimated_cost_this_month",
+        "valve": "sensor.rumenergioptimering_garagen_valve_opening"
+      }
+    },
+    "usage": {
+      "district": {
+        "today": "sensor.calefa_fjernvarme_energi_dag",
+        "radiator": "sensor.calefa_radiator_energi_dag",
+        "water": "sensor.calefa_varmtvand_energi_dag",
+        "month": "sensor.calefa_fjernvarme_energi_maaned",
+        "power": "sensor.fjernvarme_power",
+        "price": "sensor.varmekilde_fjernvarme_pris",
+        "costMonth": "sensor.fjernvarmepris_denne_maned",
+        "flow": "sensor.kamstrup_multical_fremlob",
+        "ret": "sensor.kamstrup_multical_retur"
+      },
+      "units": [
+        {
+          "name": "Varmepumpe Stuen",
+          "kind": "pump",
+          "climate": "climate.varmepumpe_stuen",
+          "heat": "sensor.varmepumpe_stuen_heat_output",
+          "power": "sensor.varmepumpe_stuen_power",
+          "today": "sensor.varmepumpe_stuen_energy_today",
+          "month": "sensor.varmepumpe_stuen_energy_this_month"
+        },
+        {
+          "name": "Varmepumpe Køkken",
+          "kind": "pump",
+          "climate": "climate.varmepumpe_kokken",
+          "heat": "sensor.varmepumpe_kokken_heat_output",
+          "power": "sensor.varmepumpe_kokken_power",
+          "today": "sensor.varmepumpe_kokken_energy_today",
+          "month": "sensor.varmepumpe_kokken_energy_this_month"
+        },
+        {
+          "name": "Varmepumpe Garagen",
+          "kind": "pump",
+          "climate": "climate.varmepumpe_garagen",
+          "heat": "sensor.varmepumpe_garagen_heat_output",
+          "power": "sensor.varmepumpe_garagen_power",
+          "today": "sensor.varmepumpe_garagen_energy_today",
+          "month": "sensor.varmepumpe_garagen_energy_this_month"
+        },
+        {
+          "name": "Ventilation HCH5",
+          "kind": "vent",
+          "power": "sensor.teknikrum_dantherm_power",
+          "today": "sensor.teknikrum_dantherm_strom_i_dag"
+        }
+      ]
+    },
+    "vent": {
+      "mode": "select.dantherm_hch5_controller_driftstilstand",
+      "level": "select.dantherm_hch5_controller_ventilationsniveau",
+      "effective": "sensor.dantherm_hch5_controller_effektivt_niveau",
+      "bypass": "select.dantherm_hch5_controller_bypassstyring",
+      "afterheat": "climate.eftervarme_eftervarme",
+      "cool": [
+        "button.dantherm_hch5_controller_kol_30_min",
+        "button.dantherm_hch5_controller_kol_1_time",
+        "button.dantherm_hch5_controller_kol_2_timer"
+      ],
+      "coolStop": "button.dantherm_hch5_controller_stop_kol",
+      "boost": [
+        "button.dantherm_hch5_controller_hurtig_boost_15_min",
+        "button.dantherm_hch5_controller_hurtig_boost_30_min",
+        "button.dantherm_hch5_controller_hurtig_boost_60_min"
+      ],
+      "boostStop": "button.dantherm_hch5_controller_stop_hurtig_boost",
+      "freeCool": "switch.dantherm_hch5_controller_frikoling",
+      "fireplace": "select.dantherm_hch5_controller_pejsetid",
+      "bonfire": "select.dantherm_hch5_controller_bal_i_haven",
+      "info": {
+        "outdoor": "sensor.dantherm_hch_passivelink_outdoor_air_temperature",
+        "supply": "sensor.dantherm_hch_passivelink_supply_air_temperature",
+        "extract": "sensor.dantherm_hch_passivelink_extract_air_temperature",
+        "exhaust": "sensor.dantherm_hch_passivelink_exhaust_air_temperature",
+        "efficiency": "sensor.dantherm_hch_passivelink_temperature_efficiency",
+        "recoveryStatus": "sensor.dantherm_hch_passivelink_heat_recovery_status",
+        "reason": "sensor.dantherm_hch5_controller_effektiv_arsag",
+        "supplyPct": "sensor.dantherm_hch5_controller_faktisk_indblaesning",
+        "supplyRpm": "sensor.dantherm_hch5_controller_faktisk_indblaesning_rpm",
+        "extractPct": "sensor.dantherm_hch5_controller_faktisk_udsugning",
+        "extractRpm": "sensor.dantherm_hch5_controller_faktisk_udsugning_rpm",
+        "airflow": "sensor.dantherm_hch5_controller_indblaesning_luftmaengde_anslaet",
+        "sfp": "sensor.dantherm_hch5_controller_specifik_ventilatoreffekt_sfp",
+        "co2": "sensor.dantherm_hch_passivelink_co2",
+        "airQuality": "sensor.indeklima_air_quality",
+        "humidity": "sensor.indeklima_measured_relative_humidity",
+        "rhMax": "sensor.dantherm_hch5_controller_hojeste_rh",
+        "rhMaxRoom": "sensor.dantherm_hch5_controller_hojeste_rh_rum",
+        "filterLife": "sensor.filter_filter_life_remaining",
+        "filterDays": "sensor.filter_days_until_filter_change",
+        "filterStatus": "sensor.filter_filter_status",
+        "filterAlarm": "binary_sensor.filter_filter_alarm",
+        "filterPower": "sensor.dantherm_hch5_controller_filter_strom_i_forhold_til_rent_filter",
+        "power": "sensor.teknikrum_dantherm_power",
+        "energyToday": "sensor.teknikrum_dantherm_strom_i_dag",
+        "recovered": "sensor.dantherm_hch5_controller_genvundet_varme",
+        "recoveredToday": "sensor.dantherm_hch5_controller_genvundet_varme_i_dag",
+        "recoveryFactor": "sensor.dantherm_hch5_controller_genvundet_varme_pr_kwh_strom_i_dag",
+        "bypassOpen": "binary_sensor.dantherm_hch_passivelink_bypass_active",
+        "ahActive": "binary_sensor.dantherm_hch5_controller_faktisk_eftervarme",
+        "ahBefore": "sensor.dantherm_hch5_controller_luft_for_varmeflade",
+        "ahAfter": "sensor.dantherm_hch5_controller_luft_efter_varmeflade",
+        "ahFlow": "sensor.vandforvarme_flow_temperature",
+        "ahReturn": "sensor.vandforvarme_return_temperature",
+        "ahSummerStop": "sensor.dantherm_hch5_controller_eftervarme_sommerstop",
+        "ahFrost": "sensor.dantherm_hch5_controller_eftervarme_frostfoler",
+        "coolState": "sensor.dantherm_hch5_controller_frikolingstilstand",
+        "boostLeft": "sensor.dantherm_hch5_controller_hurtig_boost_tilbage",
+        "coolLeft": "sensor.dantherm_hch5_controller_kol_tid_tilbage",
+        "fireLeft": "sensor.dantherm_hch5_controller_pejsetid_tilbage",
+        "bonfireLeft": "sensor.dantherm_hch5_controller_bal_tid_tilbage",
+        "standby": "select.dantherm_hch5_controller_sluk_anlaeg",
+        "standbyLeft": "sensor.dantherm_hch5_controller_slukket_tid_tilbage",
+        "vacation": "switch.dantherm_hch5_controller_ferie",
+        "diagStatus": "sensor.dantherm_hch5_controller_diagnose_status",
+        "diagText": "sensor.dantherm_hch5_controller_diagnose_advarsler",
+        "frost": "sensor.dantherm_hch5_controller_frost_i_veksler",
+        "link": "binary_sensor.dantherm_hch_passivelink_hac1_connection",
+        "panel": "binary_sensor.dantherm_hch5_controller_hcp4_aktiv"
+      },
+      "alarms": [
+        "binary_sensor.alarmer_alarm_extract_fan_not_running",
+        "binary_sensor.alarmer_alarm_supply_fan_not_running",
+        "binary_sensor.alarmer_alarm_outdoor_temperature_sensor_fault",
+        "binary_sensor.alarmer_alarm_supply_temperature_sensor_fault",
+        "binary_sensor.alarmer_alarm_extract_temperature_sensor_fault",
+        "binary_sensor.alarmer_alarm_exhaust_temperature_sensor_fault",
+        "binary_sensor.alarmer_alarm_room_temperature_sensor_fault",
+        "binary_sensor.alarmer_alarm_outdoor_temperature_below_13_degc",
+        "binary_sensor.alarmer_alarm_supply_air_below_5_degc",
+        "binary_sensor.alarmer_alarm_fire_temperature_above_70_degc"
+      ]
+    }
+  },
+  "leave": {
+    "exclude": "minbil|legetoej|tesla|anova|kiosk_1|^light\\.(hps_.+_led|.+_ap_led|net_us.+_led)$"
+  },
+  "priceCard": {
+    "url": "/local/th-electricity-price-card/th-electricity-price-card.js",
+    "config": {
+      "type": "custom:th-electricity-price-card",
+      "days": false
+    },
+    "entities": [
+      "sensor.stromligning_current_price_vat",
+      "binary_sensor.stromligning_tomorrow_available_vat",
+      "sensor.stromligning_forecasts_vat",
+      "sensor.stromligning_today_mean_vat",
+      "sensor.stromligning_spotprice_vat",
+      "sensor.stromligning_distribution_vat",
+      "sensor.stromligning_systemtariff_vat",
+      "sensor.stromligning_nettariff_vat",
+      "sensor.stromligning_surcharge_vat",
+      "sensor.stromligning_electricity_tax_vat"
+    ]
+  },
+  "car": {
+    "name": "Minbil",
+    "battery": "sensor.minbil_battery",
+    "range": "sensor.minbil_range",
+    "limit": "number.minbil_charge_limit",
+    "charging": "binary_sensor.minbil_charging",
+    "plugged": "binary_sensor.minbil_plugged_in",
+    "location": "device_tracker.minbil_location_tracker",
+    "chargerMode": "sensor.lader_charger_mode",
+    "chargerPower": "sensor.lader_charge_power",
+    "session": "sensor.lader_session_total_charge",
+    "plan": "sensor.minbil_next_charge_start",
+    "mode": "select.minbil_charge_mode",
+    "status": "sensor.minbil_charge_status",
+    "waitSwitch": "switch.minbil_wait_above_the_price_limit",
+    "planTarget": "sensor.minbil_plan_target_soc",
+    "planCost": "sensor.minbil_planned_charge_cost",
+    "planEnergy": "sensor.minbil_planned_charge_energy",
+    "costToday": "sensor.minbil_home_charging_cost_today",
+    "energyToday": "sensor.minbil_home_charging_energy_today",
+    "energyMonth": "sensor.minbil_home_charging_energy_this_month",
+    "costYear": "sensor.minbil_charging_cost_this_year",
+    "priceTomorrow": "binary_sensor.stromligning_tomorrow_available_vat",
+    "prefix": "minbil",
+    "chargerPrefix": "lader"
+  },
+  "calendars": [
+    {
+      "entity": "calendar.faelles",
+      "name": "Fælles"
+    },
+    {
+      "entity": "calendar.familie",
+      "name": "Familie"
+    },
+    {
+      "entity": "calendar.anna_eksempel",
+      "name": "Anna"
+    },
+    {
+      "entity": "calendar.bo_eksempel",
+      "name": "Bo"
+    },
+    {
+      "entity": "calendar.carl",
+      "name": "Carl"
+    },
+    {
+      "entity": "calendar.carl_dina",
+      "name": "Dina"
+    },
+    {
+      "entity": "calendar.ugeplan_carl",
+      "name": "Skole Carl",
+      "allDay": true
+    },
+    {
+      "entity": "calendar.ugeplan_dina",
+      "name": "Skole Dina",
+      "allDay": true
+    },
+    {
+      "entity": "calendar.affalddk_eksempelvej_5",
+      "name": "Affald"
+    },
+    {
+      "entity": "calendar.helligdage_i_danmark",
+      "name": "Helligdage"
+    }
+  ],
+  "groups": [
+    {
+      "id": "hjem",
+      "icon": "home",
+      "name": "Hjem",
+      "accent": "#3987e5"
+    },
+    {
+      "id": "server",
+      "icon": "server",
+      "name": "Tower",
+      "accent": "#9085e9"
+    },
+    {
+      "id": "netvaerk",
+      "icon": "wifi",
+      "name": "Netværk",
+      "accent": "#199e70"
+    },
+    {
+      "id": "medier",
+      "icon": "play",
+      "name": "Medier",
+      "accent": "#d95926"
+    },
+    {
+      "id": "seedhost",
+      "icon": "cloud",
+      "name": "Seedhost",
+      "accent": "#d55181"
+    },
+    {
+      "id": "fjern",
+      "icon": "pin",
+      "name": "Mols & fjern",
+      "accent": "#c98500"
+    },
+    {
+      "id": "maskiner",
+      "icon": "cube",
+      "name": "Maskiner",
+      "accent": "#e66767"
+    },
+    {
+      "id": "huset",
+      "icon": "fan",
+      "name": "Huset",
+      "accent": "#2bb6c9"
+    },
+    {
+      "id": "projekter",
+      "icon": "code",
+      "name": "Mine projekter",
+      "accent": "#8d93a3"
+    }
+  ],
+  "serverName": "Tower",
+  "embed": {
+    "frameOrigins": [
+      "http://kontrolrum.local",
+      "http://192.168.1.28",
+      "http://192.168.1.10:8470"
+    ]
+  },
+  "home": {
+    "skipPower": "tower|kiosk_power|ipadkiosk|krydsfelt|dantherm"
+  },
+  "network": {
+    "name": "Hjemmenet",
+    "clients": "sensor.net_main_clients_2",
+    "iot": [
+      "sensor.net_iot_clients",
+      "sensor.net_iot_2_4ghz_clients"
+    ],
+    "guest": "sensor.net_guest_clients",
+    "other": [
+      "sensor.net_other_clients"
+    ],
+    "cpu": "sensor.net_main_cpu_utilization_2",
+    "memory": "sensor.net_main_memory_utilization_2",
+    "devices": "(_ap|net_us[a-z0-9_]*|net_main)_state$",
+    "match": ""
+  },
+  "fallbacks": {
+    "houseName": "Eksempelvej",
+    "camFallback2": "hoveddor",
+    "leaveExclude": "minbil|legetoej|tesla",
+    "unraidUrl": "http://192.168.1.10",
+    "hch5Url": "http://192.168.1.12:8080",
+    "kioskUrl": "http://192.168.1.11:8080",
+    "weatherPrefix": "dmi_vejr"
+  }
+}

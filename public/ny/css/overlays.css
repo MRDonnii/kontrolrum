@@ -1,0 +1,1071 @@
+/* Kontrolrum "ny" (Apple Home style, SPEC D14/D15) · overlays.css – AREA: dialogs (Indstillinger, Kalender, Kameraer, Elpris), login / first-time
+   setup, lock + boot error, the embedded app view, the Musik frame, toast and tooltip. Owner: the overlays engineer.
+   Loaded after base.css and shell.css (tokens, primitives, regimes: CONTRACT.md). Every rule is scoped to this area's containers
+   (#modal, #auth, #lockScreen, .boot-fail, #appView, #musicView, #toast, #tooltip). Tokens only; the two deliberate exceptions are
+   the Cameras window and the Musik card, which are dark in BOTH themes (media surfaces). No backdrop-filter here (foundation owns it).
+   Structure of the dialog: #modal > .modal-scrim + .modal-panel (the one scroller) > #modalBody > .m-head (sticky) + [.tabs] + .m-body.
+   js/overlays.js wraps runs of fields in .ov-group (a grouped list) and marks each field .ov-row (label left, control right) or .ov-stack. */
+
+/* ======================================================================
+   DIALOG – an iOS sheet. Wide: centred; touch portrait: bottom sheet with a grabber; phone: full screen (geometry: shell.css)
+   ====================================================================== */
+#modal .modal-panel{width:min(760px,100%)}
+#modal .m-head{min-height:76px;padding:0 var(--gut) 0;gap:14px;border:0}
+#modal .m-head h2{font:700 var(--fs-h1)/1.05 var(--sans);font-size:clamp(26px,calc(var(--fs-h1) - 6px),32px);letter-spacing:-.02em;white-space:nowrap}
+#modal .m-head .tile-note{margin:0;max-width:none;min-width:0;font:500 var(--fs-small)/1.3 var(--sans);color:var(--tx-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#modal .close-x{margin-left:auto;flex:none;width:36px;height:36px;border-radius:50%}
+#modal .m-body{align-content:start;gap:20px;padding:6px var(--gut) var(--gut)}
+#modal .m-body>p{max-width:none;font-size:var(--fs-body);line-height:1.5;color:var(--tx-2)}
+#modal .m-body>p.tile-note{font-size:var(--fs-small);color:var(--tx-3)}
+#modal .m-body>.kv{margin:0}
+/* ---- ONE sheet primitive (QA round 1). Touch portrait + phones (B): every dialog AND the service detail is a bottom sheet – 16 px gutters, radius,
+   grabber, ~90 % of the screen high, scrolls inside, swipe down on the head closes (overlays.js). Desktop / landscape (D): the dialog hangs from a
+   fixed top (64 px) under a strong scrim, Settings at a fixed height, so nothing jumps between tabs. ---- */
+#modal .modal-scrim{background:rgba(0,0,0,.66);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+[data-theme=light] #modal .modal-scrim{background:rgba(24,18,40,.46)}
+#modal .m-head{touch-action:none}
+@media (min-width:1000px) and (orientation:landscape), (min-width:1280px), (min-width:1000px) and (max-width:1279px) and (orientation:portrait) and (hover:hover) and (not (any-pointer:coarse)){
+  #modal.modal{place-items:start center;padding:64px 24px 40px}
+  #modal .modal-panel{max-height:calc(100dvh - 104px)}
+  #modal .modal-panel:has(.set){height:auto}
+}
+@media (max-width:999px), (max-width:1279px) and (orientation:portrait) and (hover:none), (max-width:1279px) and (orientation:portrait) and (any-pointer:coarse){
+  #modal.modal{padding:0 var(--gut);place-items:end center}
+  #modal .modal-panel{width:100%;max-width:none;height:auto;max-height:min(90dvh,calc(100dvh - var(--safe-t) - 40px));margin-bottom:max(12px,var(--safe-b));padding:0;border-radius:var(--r-sheet);overscroll-behavior:contain}
+  #modal .modal-panel:has(.set){height:auto}
+  #modal .m-head::before{content:'';position:absolute;top:8px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:var(--line-2)}
+  #modal .m-head{min-height:84px;padding-top:10px}
+  #drawer .drawer-panel{top:auto;left:var(--gut);right:var(--gut);bottom:max(12px,var(--safe-b));width:auto;height:auto;max-height:min(90dvh,calc(100dvh - var(--safe-t) - 40px));min-height:0;padding:0;border-radius:var(--r-sheet)}
+  #drawer:not(.open) .drawer-panel{transform:translateY(calc(100% + 24px))}
+  #drawer .drawer-panel::before{content:'';display:block;width:38px;height:5px;margin:8px auto 0;border-radius:3px;background:var(--line-2)}
+  #drawer #drawerBody{padding:0 var(--gut) 32px}
+}
+@media (max-width:599px){
+  #modal.modal{padding:0}
+  #modal .modal-panel,#modal .modal-panel:has(.set){max-height:calc(100dvh - var(--safe-t) - 12px);margin-bottom:0;border-radius:var(--r-sheet) var(--r-sheet) 0 0}
+  #modal .modal-panel:has(.set){height:auto}
+  #drawer .drawer-panel{left:0;right:0;bottom:0;max-height:calc(100dvh - var(--safe-t) - 12px);border-radius:var(--r-sheet) var(--r-sheet) 0 0}
+  #drawer #drawerBody{padding:0 18px calc(32px + var(--safe-b))}
+}
+/* an embedded app owns the screen: the page behind it does not scroll (no scrollbar strip beside the frame) */
+html:has(#appView:not([hidden])){overflow:hidden}
+
+/* ---- Indstillinger (1.103.0, AI-Workspace Kontrolrum/afventer/samlede-indstillinger): .set = .set-nav (search + six groups) +
+   .set-main (.set-head + .m-body). >=1000: the groups at the left, the open one unfolded, the section at the right.
+   <1000: a grouped list (iOS Settings); a tap goes into the section, "‹ Indstillinger" back (.set-root = the list is shown) ---- */
+#modal .set-nav{display:flex;flex-direction:column;gap:2px;min-width:0}
+#modal .set-q{display:flex;align-items:center;gap:8px;min-height:42px;margin:0 0 10px;padding:0 10px 0 12px;border:1px solid var(--well-line);border-radius:12px;background:var(--well);color:var(--tx-3)}
+#modal .set-q svg{width:16px;height:16px;flex:none}
+#modal .set-q input{flex:1;min-width:0;height:40px;padding:0;border:0;background:none;color:var(--tx);font:500 15px/1 var(--sans);outline:0}
+#modal .set-q:focus-within{border-color:var(--tint);box-shadow:0 0 0 3px var(--tint-soft)}
+#modal .set-q kbd{flex:none;padding:2px 6px;border:1px solid var(--line-2);border-radius:6px;font:600 11px/1 var(--sans);color:var(--tx-3)}
+#modal .set-list{display:flex;flex-direction:column;gap:2px}
+#modal .set-gh{display:flex;align-items:center;gap:11px;width:100%;min-height:52px;padding:8px 10px;border:0;border-radius:14px;background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+#modal .set-gh:hover{background:var(--ctl-bg)}
+#modal .set-gi{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:9px;background:color-mix(in srgb,var(--gc) 18%,transparent);color:var(--gc)}
+#modal .set-gi svg{width:17px;height:17px}
+#modal .set-gt{display:flex;flex-direction:column;flex:1;min-width:0}
+#modal .set-gt b{font:650 15px/1.2 var(--sans)}
+#modal .set-gt small{margin-top:2px;font-size:12.5px;color:var(--tx-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#modal .set-chev{display:grid;place-items:center;flex:none;color:var(--tx-3)}
+#modal .set-chev svg{width:15px;height:15px}
+#modal .set-adm{display:none;flex:none;font:500 13px/1 var(--sans);color:var(--tx-3)}
+#modal .set-secs{display:flex;flex-direction:column;gap:1px}
+#modal .set-tab{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--tx-2);font:550 14.5px/1.2 var(--sans);text-align:left;cursor:pointer}
+#modal .set-tab:hover{background:var(--ctl-bg);color:var(--tx)}
+#modal .set-tl{flex:1;min-width:0}
+#modal .set-v{flex:none;color:var(--tx-3);font-weight:500}
+#modal .set-v.warn{min-width:22px;padding:3px 7px;border-radius:999px;background:var(--warn-soft);color:var(--warn);font:700 12px/1.1 var(--sans);text-align:center}
+#modal .set-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--tx-3)}
+#modal .set-dot.ok{background:var(--good)}
+#modal .set-dot.bad{background:var(--crit)}
+#modal .set-ver{margin:auto 0 0;padding:16px 10px 0;font-size:12px;color:var(--tx-3)}
+#modal .set-rg h5{margin:10px 10px 4px;font:700 11.5px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--tx-3)}
+#modal .set-hit{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:8px 12px;border:0;border-radius:10px;background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+#modal .set-hit b{font:600 14.5px/1.25 var(--sans)}
+#modal .set-hit small{font-size:12.5px;color:var(--tx-3)}
+#modal .set-hit:hover,#modal .set-hit:focus-visible{background:var(--ctl-bg);outline:0}
+#modal .set-hit[aria-current]{background:var(--on-bg);color:var(--on-ink)}
+#modal .set-hit[aria-current] small{color:inherit;opacity:.7}
+#modal .set-none{margin:0;padding:10px 12px;color:var(--tx-3)}
+#modal .set-head{display:flex;flex-direction:column;gap:4px;padding:0 var(--gut) 8px}
+#modal .set-back{display:none}
+#modal .set-crumb{margin:0;font-size:13px;color:var(--tx-3)}
+#modal .set-crumb b{color:var(--tx-2);font-weight:600}
+#modal .set-title{margin:0;font:700 26px/1.15 var(--sans);letter-spacing:-.018em}
+#modal .set-lede{max-width:72ch;margin:2px 0 0;font-size:var(--fs-body);line-height:1.45;color:var(--tx-2)}
+#modal .set-main .m-body{padding-top:8px}
+#modal .set-h{margin:8px 0 0;font:700 11.5px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--tx-3)}
+#modal .set-card{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1px solid var(--plate-line);border-radius:var(--r-plate);background:var(--plate-bg);font-size:14px;line-height:1.45;color:var(--tx-2)}
+#modal .set-card b{font-weight:650;color:var(--tx)}
+#modal .set-card .tile-note{margin:4px 0 0}
+#modal .set-favs{display:flex;flex-direction:column;border:1px solid var(--plate-line);border-radius:var(--r-plate);background:var(--plate-bg);overflow:hidden}
+#modal .set-fav{display:flex;align-items:center;gap:10px;min-height:54px;padding:8px 12px 8px 14px}
+#modal .set-fav+.set-fav{border-top:1px solid var(--line)}
+#modal .set-fav .app-icon.sm{width:30px;height:30px;border-radius:9px}
+#modal .set-fav b{font:600 15px/1.2 var(--sans)}
+#modal .set-fav .sp{flex:1}
+#modal .set-fav .icon-btn.sm{width:32px;height:32px;font:700 15px/1 var(--sans)}
+#modal .set-fav .icon-btn:disabled{opacity:.3}
+#modal .set-favs>.tile-note{margin:0;padding:14px 16px}
+#modal .set-tms{display:flex;flex-wrap:wrap;gap:8px}
+#modal .set-tms .sa-tg .app-icon.sm{width:20px;height:20px;border-radius:6px;box-shadow:none}
+#modal .set-tms .sa-tg .app-icon img{width:14px;height:14px}
+#modal .sa-tmonly .sa-strip{margin:0}
+#modal .linkish[data-settings]{color:var(--tint-tx);font-weight:600}
+/* 1.103.0 trin 3: folded blocks (Avanceret, the rare parts of a section) with their own Gem / Nulstil til standard */
+#modal .set-advs{display:flex;flex-direction:column;gap:10px}
+#modal .set-adv{border:1px solid var(--plate-line);border-radius:var(--r-plate);background:var(--plate-bg);overflow:hidden}
+#modal .set-adv>summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 16px;list-style:none;cursor:pointer}
+#modal .set-adv>summary::-webkit-details-marker{display:none}
+#modal .set-adv>summary>span{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+#modal .set-adv>summary b{font:600 15px/1.25 var(--sans);color:var(--tx)}
+#modal .set-adv>summary small{font-size:13px;line-height:1.35;color:var(--tx-3);overflow:hidden;text-overflow:ellipsis}
+#modal .set-adv>summary::after{content:'';flex:none;width:8px;height:8px;border:solid var(--tx-3);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px);transition:transform var(--t-fast)}
+#modal .set-adv[open]>summary::after{transform:rotate(-135deg)}
+#modal .set-adv[open]>summary{border-bottom:1px solid var(--line)}
+#modal .set-adv>.form{padding:14px 16px 16px}
+#modal .set-adv+.set-adv,#modal .form+.set-adv,#modal .form+.set-advs{margin-top:12px}
+#modal textarea.set-json{min-height:200px;font:12.5px/1.5 var(--mono);white-space:pre;overflow:auto;tab-size:2}
+#modal [aria-invalid=true],#modal [aria-invalid=true]:focus,#modal [aria-invalid=true]:focus-visible{border-color:var(--crit)!important;outline:2px solid var(--crit)!important;outline-offset:0;box-shadow:0 0 0 4px var(--crit-soft)!important}
+/* rows with a name and a button: the family's houses (tokens), ignored warnings, forgotten containers */
+#modal .set-rows{display:flex;flex-direction:column;border:1px solid var(--plate-line);border-radius:var(--r-plate);background:var(--plate-bg);overflow:hidden;margin-bottom:6px}
+#modal .set-r{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;min-height:56px;padding:8px 12px 8px 16px;margin:0}
+#modal .set-r+.set-r{border-top:1px solid var(--line)}
+#modal .set-r-t{display:flex;flex-direction:column;gap:2px;flex:1 1 180px;min-width:0}
+#modal .set-r-t b{font:600 15px/1.25 var(--sans);color:var(--tx);overflow-wrap:anywhere}
+#modal .set-r-t small{font-size:13px;color:var(--tx-3)}
+#modal .set-r-b{display:flex;gap:8px;flex:none}
+#modal .set-r .secret-set{display:inline-flex;align-items:center;gap:6px;font:600 12px/1 var(--sans);color:var(--good);white-space:nowrap}
+#modal .set-r .secret-set.miss{color:var(--warn)}
+#modal .set-fh input{flex:1 1 200px;min-width:0;width:auto}
+#modal .set-rows>.tile-note{margin:0;padding:14px 16px}
+#modal .set-fhs,#modal .set-warn{display:flex;flex-direction:column;gap:8px;margin:18px 0 12px}
+#modal .set-fhs .hint{margin:0 0 4px}
+@media (max-width:640px){#modal .set-fh input{flex-basis:100%}}
+#modal .set-lit{animation:set-lit 2.6s ease-out;border-radius:12px}
+@keyframes set-lit{0%,45%{box-shadow:0 0 0 3px var(--tint);background-color:var(--tint-soft)}100%{box-shadow:0 0 0 3px transparent;background-color:transparent}}
+@media (prefers-reduced-motion:reduce){#modal .set-lit{animation:none;box-shadow:0 0 0 3px var(--tint)}}
+@media (min-width:1000px){
+  #modal .modal-panel:has(.set){width:min(1240px,100%)}
+  #modal .set{display:grid;grid-template-columns:300px minmax(0,1fr);align-items:start}
+  #modal .set-nav{position:sticky;top:76px;max-height:calc(100dvh - 190px);min-height:min(560px,calc(100dvh - 190px));overflow:auto;padding:4px 14px var(--gut) calc(var(--gut) - 6px);border-right:1px solid var(--line);scrollbar-width:thin}
+  #modal .set-grp:not(.open) .set-secs{display:none}
+  #modal .set-grp.open .set-gt small{display:none}
+  #modal .set-grp.open .set-secs{margin:0 0 8px 41px}
+  #modal .set-tab .set-chev,#modal .set-tab .set-v:not(.warn),#modal .set-tab .set-dot{display:none}
+  #modal .set-tab[aria-current]{background:var(--on-bg);color:var(--on-ink);font-weight:650}
+  #modal .set-main{min-width:0;padding:2px 0 0 6px}
+}
+@media (max-width:999px){
+  #modal .set.set-root .set-main{display:none}
+  #modal .set:not(.set-root) .set-nav{display:none}
+  #modal .set-nav{padding:0 var(--gut) calc(var(--gut) + var(--safe-b))}
+  #modal .set-q{min-height:46px}
+  #modal .set-q input{font-size:17px}
+  #modal .set-q kbd{display:none}
+  #modal .set-grp{margin-top:16px}
+  #modal .set-gh{min-height:0;padding:0 4px 8px;background:none;pointer-events:none}
+  #modal .set-gi{width:28px;height:28px;border-radius:8px}
+  #modal .set-gt b{font:700 13px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--tx-2)}
+  #modal .set-gt small,#modal .set-gh .set-chev{display:none}
+  #modal .set-adm{display:block}
+  #modal .set-secs{gap:0;border:1px solid var(--plate-line);border-radius:var(--r-plate);background:var(--plate-bg);overflow:hidden}
+  #modal .set-tab{min-height:54px;padding:0 14px 0 16px;border-radius:0;color:var(--tx);font:500 17px/1.2 var(--sans)}
+  #modal .set-tab+.set-tab{border-top:1px solid var(--line)}
+  #modal .set-tab .set-v{font-size:16px}
+  #modal .set-hit{min-height:52px;padding:8px 14px}
+  #modal .set-ver{text-align:center}
+  #modal .set-back{display:inline-flex;align-items:center;gap:2px;align-self:flex-start;margin:0 0 4px -8px;padding:6px 8px;border:0;border-radius:10px;background:none;color:var(--tint-tx);font:600 17px/1 var(--sans);cursor:pointer}
+  #modal .set-back svg{width:20px;height:20px}
+  #modal .set-crumb{display:none}
+  #modalBody:has(.sa-open) .set-head{display:none}
+}
+@media (max-width:599px){
+  #modal .set-nav{padding:0 18px calc(28px + var(--safe-b))}
+  #modal .set-head{padding:0 18px 8px}
+}
+@media (max-width:1279px){#modal .close-x{width:var(--tap);height:var(--tap)}}
+
+/* ---- grouped forms: .ov-group = one iOS group; .ov-row = label left / control right; .ov-stack = label above ---- */
+#modal .m-body>.form:not(:first-child),#modal .m-body>.pk-sec{margin-top:0!important}
+#modal .form{gap:14px}
+#modal .ov-group,#auth .ov-group{display:grid;min-width:0;border:1px solid var(--plate-line);border-radius:var(--r-plate);background:var(--plate-bg);box-shadow:var(--plate-shadow);overflow:hidden}
+#modal .ov-group>*+*,#auth .ov-group>*+*{border-top:1px solid var(--line)}
+#modal .ov-group>.field-row,#auth .ov-group>.field-row{display:contents}
+/* a field-row is not drawn (display:contents), so the line it would carry goes on its first field */
+#modal .ov-group>*+.field-row>.field:first-child,#auth .ov-group>*+.field-row>.field:first-child{border-top:1px solid var(--line)}
+/* with display:contents the rows of a field-row are rows of the group: the hairline goes on every field but the first */
+#modal .ov-group .field+.field,#modal .ov-group .field-row+.field,#modal .ov-group .field-row .field:not(:first-child),#auth .ov-group .field+.field,#auth .ov-group .field-row .field:not(:first-child){border-top:1px solid var(--line)}
+#modal .ov-group .field,#auth .ov-group .field{padding:10px var(--plate-pad);gap:6px}
+#modal .field label,#auth .field label{color:var(--tx);font:500 var(--fs-body)/1.3 var(--sans)}
+#modal .ov-row,#auth .ov-row{grid-template-columns:minmax(110px,38%) minmax(0,1fr);align-items:center;align-content:center;column-gap:16px;min-height:var(--row-s)}
+#modal .ov-group .field.ov-row,#auth .ov-group .field.ov-row{padding-block:6px}
+#modal .ov-row>label,#auth .ov-row>label{margin:0}
+#modal .ov-row.ov-chk{grid-template-columns:auto minmax(0,1fr)}
+#modal .ov-row.ov-chk input[type=time]{max-width:160px;justify-self:end}
+#modal .ov-row .hint,#auth .ov-row .hint{grid-column:1/-1;margin:-2px 0 2px;padding-bottom:2px}
+#modal .ov-row input,#modal .ov-row select,#auth .ov-row input,#auth .ov-row select{min-height:36px;padding:0 12px;border:0;border-radius:10px;background-color:var(--well);box-shadow:none;color:var(--tx)}
+#modal .ov-row select{padding-right:34px}
+#modal .ov-row input[type=number]{appearance:textfield;-moz-appearance:textfield}
+#modal .ov-row input[type=number]::-webkit-inner-spin-button{display:none}
+#modal .ov-row input:focus,#modal .ov-row select:focus,#auth .ov-row input:focus{border:0;box-shadow:0 0 0 2px var(--tint)}
+#modal .ov-row input::placeholder,#auth .ov-row input::placeholder{color:var(--tx-3)}
+#modal .ov-stack>label{padding-top:2px}
+#modal .ov-group .field-row .field{min-width:0}
+#modal .field .hint,#modal .check .hint,#auth .field .hint{display:block;margin-top:2px;font-size:var(--fs-small);color:var(--tx-3)}
+/* switches: a check that is a row of its own */
+#modal .ov-group>.check,#auth .ov-group>.check{flex-direction:row-reverse;justify-content:space-between;gap:16px;min-height:var(--row-s);padding:6px var(--plate-pad);color:var(--tx);font-size:var(--fs-body)}
+#modal .ov-group>.check input[type=checkbox],#auth .ov-group>.check input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:42px;height:26px;margin:0;border-radius:999px;background:var(--line-2);transition:background-color var(--t);cursor:pointer}
+#modal .ov-group>.check input[type=checkbox]::after,#auth .ov-group>.check input[type=checkbox]::after{content:'';position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.28);transition:transform var(--t) var(--ease)}
+#modal .ov-group>.check input[type=checkbox]:checked,#auth .ov-group>.check input[type=checkbox]:checked{background:var(--tint)}
+#modal .ov-group>.check input[type=checkbox]:checked::after,#auth .ov-group>.check input[type=checkbox]:checked::after{transform:translateX(16px)}
+#modal .ov-group>.check input[type=checkbox]:focus-visible,#auth .ov-group>.check input[type=checkbox]:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
+#modal .ov-group>.check>b{font-weight:600}
+/* the buttons under a group: the primary in the tint, the rest as quiet capsules; destructive = red text */
+#modal .form>div:has(>.btn),#modal .m-body>div:has(>.btn){display:flex;flex-wrap:wrap;gap:10px;margin:0}
+#modal .btn.danger,#modal [data-action=logout-all],#modal [data-action=ha-disconnect]{color:var(--crit);background:var(--ctl-bg)}
+#modal .btn.danger:hover,#modal [data-action=logout-all]:hover,#modal [data-action=ha-disconnect]:hover{background:var(--crit-soft)}
+#modal .field .secret-set{display:inline-flex;align-items:center;gap:6px;margin-left:8px;font:600 12px/1 var(--sans);color:var(--good)}
+#modal .secret-set svg{width:9px;height:9px}
+#modal details.field{padding:0}
+#modal details.field>summary{display:flex;align-items:center;justify-content:space-between;min-height:var(--row-s);padding:0 var(--plate-pad);list-style:none;cursor:pointer;font:500 var(--fs-body)/1.3 var(--sans)!important;color:var(--tx)}
+#modal details.field>summary::-webkit-details-marker{display:none}
+#modal details.field>summary::after{content:'';width:8px;height:8px;border:solid var(--tx-3);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px);transition:transform var(--t-fast)}
+#modal details.field[open]>summary::after{transform:rotate(-135deg)}
+#modal details.field[open]>summary{border-bottom:1px solid var(--line)}
+#modal details.field>.field-row{display:grid}
+#modal details.field>.hint{padding:10px var(--plate-pad)}
+/* a quiet note under a group */
+#modal .kv{column-gap:0}
+#modal .kv>.k{padding-right:20px}
+#modal .m-body>.kv{padding:2px var(--plate-pad);border:1px solid var(--plate-line);border-radius:var(--r-plate);background:var(--plate-bg);box-shadow:var(--plate-shadow)}
+
+/* checks that are choices (permissions, services to monitor, vehicle cameras): rows of a group, as many columns as fit */
+#modal .perm-grid,#modal .vis-services{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+#modal .perm-grid:has(.check:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+#modal .ov-group>.perm-grid{padding:2px var(--plate-pad)}
+#modal .perm-grid .check,#modal .vis-services .check{min-height:var(--row-s);padding:0 var(--plate-pad) 0 0;color:var(--tx)}
+#modal .ov-stack .perm-grid{margin-top:4px}
+#modal .vis-tree{display:grid;gap:10px}
+#modal .vis-group{padding:4px var(--plate-pad) 6px;border:1px solid var(--plate-line);border-radius:var(--r-plate);background:var(--plate-bg)}
+#modal .vis-group>.check:first-child{min-height:var(--row-s);font-weight:600!important;color:var(--tx)!important}
+#modal .vis-group>.vis-services{padding:2px 0 0;border-top:1px solid var(--line)}
+#modal .vis-group.all>.vis-services{opacity:.55}
+#modal .user-perms{display:grid;gap:20px}
+#modal .user-perms>.field{margin-top:0!important}
+#modal .list{display:grid}
+#modal .list-item:first-child{border-top:0}
+#modal .m-body>.pk-sec,#modal .pk-sec{display:grid;gap:10px}
+#modal .pk-sec h4{margin:0 0 -2px var(--plate-pad)}
+#modal .pk-sec p.s{margin:0 var(--plate-pad);font-size:var(--fs-small);color:var(--tx-3);line-height:1.5}
+
+/* ---- Brugere + Min konto: people as a grouped list ---- */
+#modal .m-body>div:has(>.user-row),#modal .m-body>.user-row{padding:0 var(--plate-pad);border:1px solid var(--plate-line)!important;border-radius:var(--r-plate);background:var(--plate-bg);box-shadow:var(--plate-shadow)}
+#modal .m-body>.user-row{padding:10px var(--plate-pad)!important}
+#modal .user-row{display:flex;align-items:center;gap:14px;min-height:var(--row-l);padding:12px 0;border-top:1px solid var(--line)}
+#modal .m-body>div>.user-row:first-child{border-top:0}
+#modal .user-row .av{flex:none;width:44px;height:44px;font-size:20px}
+#modal .user-row .grow{flex:1;min-width:0}
+#modal .user-row .t{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-weight:600;font-size:var(--fs-body)}
+#modal .user-row .s{margin-top:2px;font-size:var(--fs-small);color:var(--tx-3);line-height:1.4}
+#modal .role-badge{padding:4px 10px;border-radius:999px;background:var(--ctl-bg);font:600 11px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--tx-2)}
+#modal .role-badge.admin{background:var(--tint-soft);color:var(--tint-tx)}
+/* Face ID / passkeys: rows of one group */
+#pkList{display:grid;border:1px solid var(--plate-line);border-radius:var(--r-plate);background:var(--plate-bg);box-shadow:var(--plate-shadow);overflow:hidden}
+#pkList:empty{display:none}
+#pkList .pk-row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:var(--row);padding:10px var(--plate-pad)}
+#pkList .pk-row+.pk-row{border-top:1px solid var(--line)}
+#pkList .pk-row>span{display:grid;gap:2px;min-width:0}
+#pkList .pk-row b{font-weight:600;font-size:var(--fs-body)}
+#pkList .pk-row small{font-size:var(--fs-small);color:var(--tx-3)}
+#pkList .pk-row .btn{color:var(--crit)}
+#pkList>.btn{justify-self:stretch;margin:0;border-radius:0;border-top:1px solid var(--line);color:var(--tint-tx);background:none;min-height:var(--row-s)}
+#pkList>p.s{margin:0;padding:12px var(--plate-pad);color:var(--tx-3);font-size:var(--fs-small)}
+
+/* ======================================================================
+   KALENDER – a grouped agenda by day; calendars as capsules
+   ====================================================================== */
+#modal .cal-filter{gap:8px}
+#modal .cal-chip{min-height:max(var(--ctl-sm),var(--tap));padding:0 14px 0 12px;font-size:var(--fs-ctl)}
+#modal .cal-chip i,#modal .cal-who i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--c,var(--tx-3))}
+#modal .cal-chip.off{background:none;box-shadow:inset 0 0 0 1px var(--line-2);color:var(--tx-3);text-decoration:none}
+#modal .cal-chip.off i{background:none;box-shadow:inset 0 0 0 1.5px var(--c,var(--tx-3))}
+#modal .cal-list{display:grid;padding:0 var(--plate-pad);border:1px solid var(--plate-line);border-radius:var(--r-plate);background:var(--plate-bg);box-shadow:var(--plate-shadow)}
+#modal .cal-list>p{margin:0;padding:16px 0;color:var(--tx-3)}
+#modal .cal-day{grid-template-columns:132px minmax(0,1fr);gap:18px;padding:14px 0}
+#modal .cal-day:first-child{border-top:0}
+#modal .cal-date b{font:650 var(--fs-h3)/1.15 var(--sans)}
+#modal .cal-date span{display:block;margin-top:3px;font-size:var(--fs-small);color:var(--tx-3)}
+#modal .cal-day.today .cal-date b{color:var(--tint-tx)}
+#modal .cal-evs{gap:2px}
+#modal .cal-ev{grid-template-columns:104px minmax(0,1fr) auto;align-items:baseline;gap:14px;padding:7px 0;font-size:var(--fs-body)}
+#modal .cal-t{font-size:var(--fs-small);font-weight:600;color:var(--tx-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+#modal .cal-s{min-width:0;font-weight:550;overflow-wrap:anywhere}
+#modal .cal-s small{display:block;font-weight:400}
+#modal .cal-who{display:inline-flex;align-items:center;gap:8px;font-size:var(--fs-small);color:var(--tx-3);white-space:nowrap}
+#modal .ag-empty{border-top:0;font-size:var(--fs-small);color:var(--tx-3);padding:7px 0}
+@media (max-width:599px){
+  #modal .cal-day{grid-template-columns:minmax(0,1fr);gap:6px;padding:14px 0}
+  #modal .cal-date{display:flex;align-items:baseline;gap:10px}
+  #modal .cal-date span{margin:0}
+  #modal .cal-ev{grid-template-columns:84px minmax(0,1fr);row-gap:2px}
+  #modal .cal-who{grid-column:2}
+  #modal .cal-filter{flex-wrap:nowrap;overflow-x:auto;margin-inline:-18px;padding-inline:18px 44px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
+  #modal .cal-filter::-webkit-scrollbar{display:none}
+  #modal .cal-chip{flex:none}
+}
+
+/* ======================================================================
+   KAMERAER – a dark sheet in both themes. Every camera is a 16:9 tile with its name ON the picture (as the camera tiles on
+   Overblik), activity as a capsule top left, the fixed-camera star bottom right. The grid fills every row (overlays.js sets
+   --k = tiles in that row); on a phone two across, an odd count makes the fixed camera a full-width tile at the top.
+   A camera picked for the big view: the live feed on top with a close button; on a phone the others become a strip under it.
+   A camera without a picture (.nopic, js) is left out; one quiet line says how many.
+   ====================================================================== */
+#modal .modal-panel:has(.cam-grid){width:min(1120px,100%)}
+[data-theme=light] #modal .modal-panel:has(.cam-grid){
+  color-scheme:dark;
+  --bg-2:#1c1c21; --bg-3:#2c2c33; --tx:#fff; --tx-2:#d2d2de; --tx-3:#a6a6b6;
+  --line:rgba(255,255,255,.1); --line-2:rgba(255,255,255,.2);
+  --plate-bg:rgba(54,54,66,.5); --plate-line:rgba(255,255,255,.055);
+  --tile-bg:rgba(60,60,67,.55); --tile-line:rgba(255,255,255,.05);
+  --ctl-bg:rgba(126,126,142,.3); --ctl-bg-h:rgba(146,146,162,.42);
+  --well:rgba(118,118,132,.22); --well-line:rgba(255,255,255,.07);
+  --on-bg:#fff; --on-ink:#1c1c1e;
+  --tint:#ff9f0a; --tint-h:#ffab2e; --tint-tx:#ffb340; --tint-soft:rgba(255,159,10,.18);
+  --crit:#ff453a; --warn:#ffd60a; --good:#30d158;
+  color:var(--tx);
+}
+#modal .m-body:has(.cam-grid){--cam-gap:var(--gap-tile);--cam-pad:var(--gut);gap:16px}
+#modal .m-body:has(.cam-grid)>p.tile-note{margin:-6px 0 0!important;color:var(--tx-3)}
+/* the big view: rounded, its name and Live on the picture, a round close button (js: .ov-bigx) */
+#modal .cam-big{width:100%;margin:0;border-radius:var(--r-hero);background:#000 center/cover no-repeat;box-shadow:var(--shadow-float)}
+#modal .cam-big::after{content:'';position:absolute;inset:0;z-index:1;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.3),transparent 20%,transparent 62%,rgba(0,0,0,.62));box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14)}
+#modal .cam-big .hc-name{z-index:2;left:22px;right:72px;bottom:18px;display:flex;align-items:center;gap:14px;font:700 clamp(22px,2.4vw,28px)/1.05 var(--sans);letter-spacing:-.01em;text-shadow:0 1px 14px rgba(0,0,0,.6)}
+#modal .cam-big .hc-badge{position:static;z-index:2;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+#modal .ov-bigx{position:absolute;top:12px;left:12px;z-index:3;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px 0 10px;border:0;border-radius:999px;background:rgba(0,0,0,.5);color:#fff;font:600 var(--fs-small)/1 var(--sans);cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#modal .ov-bigx::after{content:'';position:absolute;inset:-5px}
+#modal .ov-bigx:hover{background:rgba(0,0,0,.66)}
+#modal .ov-bigx svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}
+/* the grid before js has measured it; then a wrapping row where each tile takes 1/--k of its row */
+#modal .cam-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(236px,calc(50% - 6px)),1fr));gap:var(--cam-gap)}
+#modal .cam-grid.cam-fill{display:flex;flex-wrap:wrap}
+#modal .cam-fill>.cam-tile{flex:1 0 calc((100% - (var(--k,2) - 1) * var(--cam-gap)) / var(--k,2) - .5px);min-width:0}
+#modal .cam-tile{position:relative;display:block;padding:0;border:0;border-radius:var(--r-tile);background:#000;overflow:hidden;isolation:isolate}
+#modal .cam-tile .ct-img{position:relative;display:block;width:100%;aspect-ratio:16/9;padding:0;border:0;border-radius:0;background:#0b0b0e center/cover no-repeat;cursor:pointer}
+#modal .cam-tile .ct-img::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.3),transparent 30%,transparent 52%,rgba(0,0,0,.62))}
+#modal .cam-tile::before{content:'';position:absolute;inset:0;z-index:3;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14)}
+#modal .cam-tile.sel::before{box-shadow:inset 0 0 0 3px var(--tint)}
+#modal .cam-tile .ct-img .hc-badge{left:10px;top:10px;z-index:2;gap:5px;min-height:24px;padding:0 9px;border-radius:999px;background:rgba(0,0,0,.5);font:600 var(--fs-label)/1 var(--sans);letter-spacing:0;text-transform:none}
+/* name and star lie on the picture; a tap on the name goes through to the picture (it opens the big view) */
+#modal .ct-foot{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;align-items:flex-end;gap:8px;padding:0 8px 8px 14px;pointer-events:none}
+#modal .ct-foot b{flex:1;min-width:0;padding-bottom:7px;font:650 var(--fs-body)/1.2 var(--sans);letter-spacing:-.01em;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.55);overflow-wrap:anywhere}
+#modal .ct-foot .btn{pointer-events:auto;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:34px;height:34px;min-height:0;padding:0 9px;border:0;border-radius:999px;background:rgba(0,0,0,.44);box-shadow:none;color:#fff;font:600 var(--fs-small)/1 var(--sans)}
+#modal .ct-foot .btn:hover{background:rgba(0,0,0,.64)}
+#modal .ct-foot .btn.primary{padding:0 12px 0 10px;background:var(--tint);color:var(--tint-ink)}
+#modal .ct-foot .btn.primary:hover{background:var(--tint-h)}
+#modal .ct-foot .btn svg{flex:none;width:16px;height:16px;stroke-width:1.8}
+#modal .ct-foot .btn.primary svg{fill:currentColor;stroke-width:1.2}
+/* no picture: left out of the grid; one small line at the end says how many (data-nopic, js) */
+#modal .cam-tile.nopic{display:none}
+#modal .cam-grid[data-nopic]::after{content:attr(data-nopic);grid-column:1/-1;flex:1 0 100%;order:9;padding:2px 4px;font:400 var(--fs-small)/1.3 var(--sans);color:var(--tx-3)}
+/* a phone with a camera in the big view: the others as a strip to swipe through */
+#modal .cam-grid.cam-strip{position:relative;display:flex;gap:10px;margin-inline:calc(-1 * var(--cam-pad));padding:0 var(--cam-pad);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:var(--cam-pad);scrollbar-width:none}
+#modal .cam-strip::-webkit-scrollbar{display:none}
+#modal .cam-strip>.cam-tile{flex:0 0 44%;scroll-snap-align:start}
+#modal .cam-strip>.cam-tile .ct-foot b{font-size:var(--fs-small)}
+#modal .cam-strip[data-nopic]::after{display:none}
+@media (max-width:1279px){
+  #modal .ov-bigx{height:36px}
+  #modal .ct-foot .btn{min-width:40px;height:40px}
+}
+/* PHONE: the star / "Fast" and the big view's close button are drawn small on the picture (32 / 36 px – at 40–44 px a star sat
+   on every tile like a button bar) and pressed over 44 px (base.css's .btn ::after; the close button's own ::after) */
+@media (max-width:599px){
+  #modal .ct-foot{padding:0 6px 6px 12px}
+  #modal .ct-foot .btn{min-width:32px;height:32px;padding:0 8px}
+  #modal .ct-foot .btn.primary{padding:0 10px 0 8px}
+  #modal .ct-foot .btn svg{width:15px;height:15px}
+  #modal .ct-foot b{padding-bottom:6px}
+  #modal .ov-bigx{height:34px}
+  #modal .ov-bigx::after{content:'';position:absolute;inset:-4px;border-radius:50%}
+}
+/* a landscape screen: the big view is never taller than the sheet minus a row of the others */
+@media (min-width:1000px) and (orientation:landscape){#modal .cam-big{max-width:calc((100dvh - 300px) * 16 / 9);margin-inline:auto}}
+@media (max-width:599px){
+  #modal .m-body:has(.cam-grid){--cam-gap:10px;--cam-pad:18px}
+  #modal .m-head .cam-count{display:block}
+  #modal .cam-big{border-radius:var(--r-tile)}
+  #modal .cam-big .hc-name{left:16px;bottom:14px;font-size:20px}
+  #modal .cam-tile{border-radius:var(--r-img)}
+  #modal .cam-tile .ct-img .hc-badge{left:8px;top:8px}
+  #modal .ct-foot{gap:6px;padding:0 6px 6px 10px}
+  #modal .ct-foot b{padding-bottom:9px;font-size:var(--fs-small)}
+  #modal .cam-tile.cam-feat .ct-foot b{font-size:var(--fs-body)}
+}
+
+/* ======================================================================
+   ELPRIS – stat tiles in a filling row, the chart (tint = cheap hours, neutral = the rest, muted red = dearest), the figures
+   (.exp is added by overlays.js to the dearest bars; everything else is the engine's classes)
+   ====================================================================== */
+#modal .modal-panel:has(.pz){width:min(920px,100%)}
+#modal .m-body.pz{gap:14px}
+/* the figures are tiles, not a group: the engine's baseline group is cleared */
+#modal .pz-kpis,#modal .pz-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:var(--gap-tile);padding:0;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
+#modal .pz-kpis .pz-kpi,#modal .pz-cards .pz-kpi{min-width:0;padding:16px var(--plate-pad) 18px;border:0;border-radius:var(--r-tile);background:var(--tile-bg)}
+#modal .pz-kpi .k{font:600 var(--fs-small)/1.2 var(--sans);letter-spacing:0;text-transform:none;color:var(--tx-3);white-space:normal}
+#modal .pz-kpi .v{margin-top:10px;font:700 var(--fs-fig)/1.05 var(--sans);letter-spacing:-.02em;white-space:normal;overflow-wrap:anywhere}
+#modal .pz-kpi .v small{font-size:var(--fs-body);font-weight:500;color:var(--tx-2)}
+#modal .pz-kpi .s{margin-top:8px;line-height:1.45;text-wrap:balance}
+#modal .pz-cards .pz-kpi .v{font-size:var(--fs-fig-s);line-height:1.15}
+#modal .pz-lvl{display:inline-flex;align-items:center;gap:6px;margin-right:6px;font:600 var(--fs-label)/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--tx-2)}
+#modal .pz-lvl::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--tx-3)}
+#modal .pz-lvl.billig,#modal .pz-lvl.billig::before{color:var(--tint-tx)}
+#modal .pz-lvl.billig::before{background:var(--tint)}
+#modal .pz-lvl.dyr,#modal .pz-lvl.ekstremt{color:var(--crit)}
+#modal .pz-lvl.dyr::before,#modal .pz-lvl.ekstremt::before{background:var(--crit)}
+/* the chart sits on its own group; the axis lives in its padding */
+#modal .pz-chart{height:312px;margin:0;padding:24px 22px 46px 60px;border:1px solid var(--plate-line);border-radius:var(--r-plate);background:var(--plate-bg);box-shadow:var(--plate-shadow)}
+#modal .pz-grid{inset:24px 22px 46px 60px}
+#modal .pz-grid span{left:-50px;width:42px;top:-9px;font:500 var(--fs-small)/1 var(--sans);font-variant-numeric:tabular-nums;color:var(--tx-3)}
+#modal .pz-bars{gap:2px}
+#modal .pz-col u,#modal .pz-col em{bottom:-26px;font:500 var(--fs-small)/1 var(--sans);font-variant-numeric:tabular-nums;color:var(--tx-3)}
+#modal .pz-col.day{border-left-color:var(--line-2)}
+#modal .pz-col i{border-radius:3px 3px 0 0;background:var(--tx-3);opacity:.5}
+#modal .pz-col i.past{opacity:.16}
+#modal .pz-col i.exp{background:var(--crit);opacity:.6}
+#modal .pz-col i.cheap{background:var(--tint);opacity:1}
+#modal .pz-col i.cur{background:var(--tx);opacity:1}
+#modal .pz-col b.car{bottom:-8px;height:3px;border-radius:2px;background:var(--tx-2)}
+#modal .pz-legend{gap:8px 22px;padding:0 4px;font-size:var(--fs-small)}
+#modal .pz-legend i{width:10px;height:10px;border-radius:3px}
+#modal .pz-legend i.cur{background:var(--tx)}
+#modal .pz-legend i.cheap{background:var(--tint)}
+#modal .pz-legend i.exp{background:var(--crit);opacity:.7}
+#modal .pz-legend i.car{background:var(--tx-2);height:3px;border-radius:2px}
+#modal .pz-legend i.past{background:var(--tx-3);opacity:.3}
+#modal .pz-table{padding:0 var(--plate-pad);border:1px solid var(--plate-line);border-radius:var(--r-plate);background:var(--plate-bg);box-shadow:var(--plate-shadow)}
+#modal .pz-table summary{display:flex;align-items:center;justify-content:space-between;min-height:var(--row-s);font-weight:600;color:var(--tx)}
+#modal .pz-table table{width:100%;margin-bottom:10px;border-collapse:collapse;font-size:var(--fs-small);font-variant-numeric:tabular-nums}
+#modal .pz-table th{font:600 var(--fs-label)/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--tx-3)}
+#modal .pz-table tr.cur td{color:var(--tint-tx);font-weight:600}
+@media (max-width:599px){
+  #modal .pz-chart{height:252px;padding:20px 14px 42px 46px}
+  #modal .pz-grid{inset:20px 14px 42px 46px}
+  #modal .pz-grid span{left:-38px;width:32px}
+  #modal .pz-col u:not(.h6){display:none}
+  #modal .pz-kpis,#modal .pz-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #modal .pz-kpis .pz-kpi,#modal .pz-cards .pz-kpi{padding:14px 14px 16px}
+  #modal .pz-kpi .v{font-size:var(--fs-fig-s)}
+}
+
+/* ======================================================================
+   LOGIN + FIRST-TIME SETUP – the wallpaper, one centred card: wordmark, one group of fields, a tint "Log ind", Face ID
+   ====================================================================== */
+#auth{align-items:center}
+#auth .auth-card{position:relative;width:min(420px,100%);gap:16px;padding:40px 30px 30px;border-radius:var(--r-sheet);box-shadow:var(--shadow-float)}
+#auth .auth-card .brand{flex-direction:column;justify-content:center;gap:6px;margin:0 0 4px;text-align:center}
+#auth .auth-card .brand img{display:none}
+#auth .auth-card .brand>div{display:grid;justify-items:center}
+#auth .auth-card .brand-name{font:700 36px/1.05 var(--sans)!important;letter-spacing:-.025em}
+#auth .auth-card .brand-sub{margin:0;font:500 var(--fs-small)/1.2 var(--sans);color:var(--tx-3)}
+#auth .auth-card h1{margin-top:8px;font:700 22px/1.15 var(--sans);letter-spacing:-.01em;text-align:center}
+#auth .auth-card h1+p{margin-top:-8px;text-align:center;font-size:var(--fs-body);line-height:1.45}
+#auth .auth-card .ov-group{background:var(--well);border-color:var(--well-line);box-shadow:none}
+#auth .auth-card .check{min-height:var(--tap)}
+#auth .auth-err{justify-content:center;min-height:0;margin:-2px 0}
+#auth .auth-err:empty{display:none}
+#auth .auth-card .btn.primary{min-height:52px;font-size:16px;font-weight:600}
+#auth .auth-card .pk-login{min-height:48px}
+@media (max-width:599px){
+  #auth{align-items:start;padding-top:max(9vh,var(--safe-t))}
+  #auth .auth-card{padding:34px 22px 24px}
+}
+@media (max-height:620px){#auth{align-items:start}}
+
+/* ---- Face ID: the progress overlay (login card + lock screen) and the lock screen itself ---- */
+@keyframes ov-breathe{0%,100%{box-shadow:0 0 0 0 var(--tint-soft)}50%{box-shadow:0 0 0 16px transparent}}
+@keyframes ov-shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+@keyframes ov-in{from{opacity:0}}
+@keyframes ov-pop{from{transform:scale(.7)}}
+@keyframes ov-draw{to{stroke-dashoffset:0}}
+@keyframes ov-spin{to{transform:rotate(360deg)}}
+.fid-ic{width:54px;height:54px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.fid-ring{position:absolute;inset:-7px;border-radius:50%;border:1.5px solid var(--tint-line);pointer-events:none}
+.fid-on>:not(.fid-progress){opacity:0;transition:opacity .15s}
+.fid-progress{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:18px;border-radius:inherit;animation:ov-in .2s var(--ease)}
+.fid-progress b{font:700 21px/1.1 var(--sans)}
+.fid-orb{position:relative;display:grid;place-items:center;width:96px;height:96px;border-radius:50%;background:var(--tint-soft);color:var(--tint-tx);box-shadow:inset 0 0 0 1px var(--tint-line)}
+.fid-progress.busy .fid-ring{border-color:transparent;border-top-color:var(--tint);border-right-color:var(--tint-line);animation:ov-spin .9s linear infinite}
+.fid-progress.ok .fid-orb{background:var(--good-soft);color:var(--good);box-shadow:inset 0 0 0 1px var(--good);animation:ov-pop .35s var(--ease)}
+.fid-progress.ok .fid-ring{border-color:var(--good-soft)}
+.fid-check{width:46px;height:46px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:30;stroke-dashoffset:30;animation:ov-draw .35s .1s forwards}
+
+#lockScreen .lock-card{position:relative;width:min(380px,100%);gap:14px;padding:40px 30px 26px;border-radius:var(--r-sheet);background:var(--sheet-bg);box-shadow:var(--shadow-float);transform:translateY(10px);transition:transform var(--t-slow) var(--ease)}
+#lockScreen.show .lock-card{transform:none}
+#lockScreen .lock-card.shake{animation:ov-shake .4s}
+#lockScreen .lock-logo{display:none}
+#lockScreen .lock-title{font:700 26px/1.1 var(--sans);letter-spacing:-.015em}
+#lockScreen .lock-user{gap:10px;font-weight:550}
+#lockScreen .lock-user .av{width:32px;height:32px;font-size:17px}
+#lockScreen .lock-fid{position:relative;display:grid;place-items:center;width:112px;height:112px;margin:14px 0 4px;padding:0;border:0;border-radius:50%;background:var(--tint-soft);color:var(--tint-tx);box-shadow:inset 0 0 0 1px var(--tint-line);cursor:pointer;transition:transform var(--t-fast) var(--ease)}
+#lockScreen .lock-fid:active{transform:scale(.95)}
+#lockScreen .lock-hint{font-size:var(--fs-body);color:var(--tx-2)}
+#lockScreen .lock-err{min-height:0;font-size:var(--fs-small);color:var(--crit)}
+#lockScreen .lock-err:empty{display:none}
+#lockScreen .lock-pw{display:flex;gap:8px;width:100%}
+#lockScreen .lock-pw[hidden]{display:none}
+#lockScreen .lock-pw input{flex:1;min-width:0;min-height:max(var(--ctl),48px);padding:0 14px;border:1px solid var(--well-line);border-radius:var(--r-field);background:var(--well);color:var(--tx);font-size:16px}
+#lockScreen .lock-pw input:focus{outline:0;border-color:var(--tint);box-shadow:0 0 0 3px var(--tint-soft)}
+#lockScreen .lock-links{display:flex;justify-content:center;gap:6px;margin-top:2px}
+#lockScreen .linkish{min-height:var(--tap);padding:0 14px;border:0;border-radius:999px;background:none;color:var(--tint-tx);font:550 var(--fs-ctl)/1 var(--sans);cursor:pointer}
+#lockScreen .linkish:hover{background:var(--ctl-bg)}
+@media (max-width:599px){#lockScreen .lock-card{padding:34px 22px 22px}}
+
+/* ---- boot error: the same calm page ---- */
+.boot-fail>div{max-width:380px;gap:14px;padding:38px 30px 30px;border-radius:var(--r-sheet);background:var(--sheet-bg);box-shadow:var(--shadow-float)}
+.boot-fail img{display:none}
+.boot-fail b{font:700 24px/1.1 var(--sans);letter-spacing:-.015em}
+.boot-fail p{font-size:var(--fs-body);line-height:1.5;overflow-wrap:anywhere}
+.boot-fail .btn{min-height:max(var(--ctl),48px);margin-top:6px;padding-inline:28px}
+
+/* ======================================================================
+   APP VIEW – a thin material strip over the iframe: icon, name, Genindlæs, Åbn i ny fane, Luk;
+   full screen with "Tilbage" on Kiosk / phone (geometry in shell.css)
+   ====================================================================== */
+#appView .app-bar{gap:12px;min-height:56px;background:var(--glass-bg);border-bottom:1px solid var(--glass-line)}
+#appView .app-ic{width:34px;height:34px;border-radius:10px}
+#appView .app-ic img,#appView .app-ic svg{width:20px;height:20px}
+#appView .app-crumb{flex:none;font:500 var(--fs-ctl)/1 var(--sans);color:var(--tx-3);white-space:nowrap}
+#appView .app-name{flex:1;min-width:0;font:600 var(--fs-body)/1.2 var(--sans);color:var(--tx)}
+#appView .app-crumb+.app-name{margin-left:-4px}
+#appView .app-acts{gap:8px}
+#appView .app-acts .btn{min-height:36px;padding:0 16px;font-size:var(--fs-ctl)}
+#appView .app-acts .icon-btn{width:36px;height:36px}
+#appView .app-back{min-height:var(--tap);padding:0 14px 0 6px;border-radius:999px;color:var(--tint-tx)}
+#appView .app-loading{font-size:var(--fs-lede)}
+@media (max-width:1279px){
+  #appView .app-acts .btn,#appView .app-acts .icon-btn{min-height:44px}
+  #appView .app-acts .btn{min-width:44px}
+  #appView .app-crumb{display:none}
+}
+@media (max-width:999px) and (max-height:520px){#appView .app-bar{min-height:46px}}
+
+/* ======================================================================
+   MUSIK FRAME – the third-party card (shadow DOM) is themed from the /ny/ tokens: material, Inter, the tint, light and dark.
+   Its own colours are custom properties set here; the rest (hover fills, chips, tabs) is a small style sheet overlays.js puts INTO its
+   shadow root (musicSkin). The colours that follow the cover art (hero, now-playing strip) stay. Aligned to the canvas like every page.
+   ====================================================================== */
+#musicView{max-width:calc(var(--canvas) + 2 * var(--gut));margin-inline:auto;padding:10px max(var(--gut),var(--safe-r)) 0 max(var(--gut),var(--safe-l))}
+#musicView ha-music-card{
+  display:block;border-radius:var(--r-plate);overflow:hidden;color-scheme:dark;
+  --ov-w:255,255,255; --ov-chip:rgba(0,0,0,.5); --ov-chip-h:rgba(0,0,0,.68); --ov-hero-a:.35;
+  --primary-color:var(--tint); --mc-accent:var(--tint); --mc-accent-rgb:255,159,10;
+  --mc-bg:var(--bg-2); --mc-surface:var(--tile-bg); --mc-surface-2:var(--ctl-bg); --mc-surface-3:var(--ctl-bg-h);
+  --mc-text:var(--tx); --mc-dim:var(--tx-2); --mc-faint:var(--tx-3); --mc-line:var(--line);
+  --mc-radius:var(--r-tile); --ha-card-border-radius:var(--r-plate); --paper-font-body1_-_font-family:var(--sans);
+  border:1px solid var(--plate-line);box-shadow:var(--shadow-float)}
+[data-theme=light] #musicView ha-music-card{color-scheme:light;--ov-w:60,60,67;--ov-chip:rgba(255,255,255,.78);--ov-chip-h:#fff;--ov-hero-a:.7;--mc-accent-rgb:255,149,0}
+#musicView>.empty{color:var(--tx-3)}
+/* Whose music (public/music.js): the family's Music Assistant users as round chips above the card, as on the Kiosk; the chosen one
+   in the card's own accent (the tint). Scrolls sideways on a phone. */
+#musicView .mu-people{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:0 0 10px;-webkit-overflow-scrolling:touch}
+#musicView .mu-people::-webkit-scrollbar{display:none}
+#musicView .mu-people[hidden]{display:none}
+#musicView .mu-person{flex:none;display:inline-flex;align-items:center;gap:8px;height:40px;margin:0;padding:0 16px 0 4px;border:1px solid var(--line);border-radius:999px;
+  background:var(--tile-bg);color:var(--tx-2);font:600 14px/1 var(--sans);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  transition:transform var(--t-fast) var(--ease),background-color var(--t-fast),border-color var(--t-fast),color var(--t-fast)}
+#musicView .mu-person:hover{background:var(--ctl-bg-h);color:var(--tx)}
+#musicView .mu-person:active{transform:scale(.97)}
+#musicView .mu-person .av{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--ctl-bg);color:var(--tx);font:700 14px/1 var(--sans)}
+#musicView .mu-person .av svg{width:17px;height:17px}
+#musicView .mu-person.is-active{border-color:var(--tint);background:color-mix(in srgb,var(--tint) 18%,transparent);color:var(--tx)}
+#musicView .mu-person.is-active .av{background:var(--tint);color:var(--tint-ink)}
+#musicView .mu-person:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
+@media (max-width:599px){#musicView .mu-people{padding-bottom:8px}#musicView .mu-person{height:36px;font-size:13px}#musicView .mu-person .av{width:28px;height:28px;font-size:12px}}
+@media (max-width:599px){#musicView{padding:6px 10px 0}}
+
+/* ======================================================================
+   TOAST + TOOLTIP (the surfaces are base.css; here: wrapping and size)
+   ====================================================================== */
+#toast{display:flex;width:max-content;align-items:center;justify-content:center;max-width:min(520px,calc(100vw - 32px));min-height:48px;padding:12px 24px;border-radius:24px;line-height:1.35;overflow-wrap:anywhere}
+#tooltip{padding:8px 12px;border-radius:12px;font:500 var(--fs-small)/1.4 var(--sans)}
+#tooltip b{font-weight:650}
+
+/* action rows (js: .ov-actions) – quiet list rows under a form; the destructive one in red */
+#modal .ov-actions.ov-actions,#modal .form>.ov-actions.ov-actions,#modal .m-body>.ov-actions.ov-actions{display:grid;flex-wrap:nowrap;gap:0;border:1px solid var(--plate-line);border-radius:var(--r-plate);background:var(--plate-bg);box-shadow:var(--plate-shadow);overflow:hidden}
+#modal .ov-actions>.btn{justify-content:flex-start;min-height:var(--row-s);padding:0 var(--plate-pad);border-radius:0;background:none;color:var(--tint-tx);font-weight:500;font-size:var(--fs-body)}
+#modal .ov-actions>.btn+.btn{border-top:1px solid var(--line)}
+#modal .ov-actions>.btn:hover{background:var(--ctl-bg)}
+#modal .ov-actions>[data-action=logout-all]{color:var(--crit)}
+
+@media (max-width:599px){
+  #modal .ov-row.ov-long{grid-template-columns:minmax(0,1fr);row-gap:4px;padding-block:10px}
+  #modal .perm-grid,#modal .vis-services{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+}
+
+/* ---- QA round 1: choices are iOS checklist rows (24 px ring, tint disc + check), never the browser's small box ---- */
+#modal :is(.perm-grid,.vis-services,.vis-group) .check,#modal .ov-row.ov-chk{min-height:max(44px,var(--row-s));cursor:pointer}
+#modal :is(.perm-grid,.vis-services,.vis-group) .check input[type=checkbox],#modal .ov-row.ov-chk input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:24px;height:24px;margin:0;border:2px solid var(--line-2);border-radius:50%;background:none;cursor:pointer;transition:background-color var(--t-fast),border-color var(--t-fast)}
+#modal :is(.perm-grid,.vis-services,.vis-group) .check input[type=checkbox]:checked,#modal .ov-row.ov-chk input[type=checkbox]:checked{background:var(--tint);border-color:var(--tint)}
+#modal :is(.perm-grid,.vis-services,.vis-group) .check input[type=checkbox]:checked::after,#modal .ov-row.ov-chk input[type=checkbox]:checked::after{content:'';position:absolute;left:6px;top:2px;width:6px;height:11px;border:solid var(--tint-ink,#fff);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+#modal :is(.perm-grid,.vis-services,.vis-group) .check input[type=checkbox]:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
+@media (max-width:599px){
+  #modal .ov-row:not(.ov-chk){grid-template-columns:minmax(0,1fr);row-gap:4px;padding-block:10px}
+  #modal .ov-row:not(.ov-chk) input,#modal .ov-row:not(.ov-chk) select{min-height:40px}
+}
+/* ---- Grupper: one row per group (name, colour, icon, order) – overlays.js builds it over the engine's textarea ---- */
+#modal .ov-grp{display:grid;border:1px solid var(--plate-line);border-radius:var(--r-plate);background:var(--plate-bg);box-shadow:var(--plate-shadow);overflow:hidden}
+#modal .ov-grow{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(120px,160px) auto;align-items:center;gap:10px;padding:8px var(--plate-pad);min-height:var(--row)}
+#modal .ov-grow+.ov-grow{border-top:1px solid var(--line)}
+#modal .ov-grow input[type=color]{width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
+#modal .ov-grow input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+#modal .ov-grow input[type=color]::-webkit-color-swatch{border:2px solid var(--line-2);border-radius:50%}
+#modal .ov-grow .g-name{min-height:40px;padding:0 12px;border:0;border-radius:10px;background:var(--well);color:var(--tx);min-width:0}
+#modal .ov-grow .g-id{display:block;margin-top:3px;padding-left:2px;font-size:var(--fs-small);color:var(--tx-3)}
+#modal .ov-grow select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 10 4-4 4 4M8 14l4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;background-size:16px;min-height:40px;padding:0 34px 0 12px;border:0;border-radius:10px;background-color:var(--well);color:var(--tx)}
+#modal .ov-grow .g-mv{display:flex;gap:2px}
+#modal .ov-grow .g-mv button{width:36px;height:36px;border:0;border-radius:50%;background:none;color:var(--tx-2);font:600 17px/1 var(--sans);cursor:pointer}
+#modal .ov-grow .g-mv button:hover{background:var(--ctl-bg)}
+#modal .ov-grow .g-mv .g-del{color:var(--bad,#e5484d)}
+#modal .ov-grow .g-mv .g-del:disabled{color:var(--tx-3);opacity:.45;cursor:not-allowed;background:none}
+#modal .ov-gadd{display:flex;gap:8px;align-items:center;margin-top:10px}
+#modal .ov-gadd .g-new{flex:1;min-width:0;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--well);color:var(--tx)}
+@media (max-width:599px){#modal .ov-grow{grid-template-columns:44px minmax(0,1fr) auto;row-gap:8px}#modal .ov-grow input[type=color]{grid-row:1/3}#modal .ov-grow .g-ic{grid-column:2;grid-row:2}#modal .ov-grow .g-mv{grid-column:3;grid-row:1/3}}
+
+/* Settings: the sheet is as tall as the taller of the section list and the tab's content (js fit() sets the height so it can glide between tabs) */
+#modal .modal-panel:has(.set){min-height:min(480px,100%);transition:height .3s var(--ease,cubic-bezier(.2,.8,.2,1))}
+@media (prefers-reduced-motion:reduce){#modal .modal-panel:has(.set){transition:none}}
+
+/* ---- App mode (1.67.0, html.kr-app – the desktop app or ?kr_app=1, see index.html). Owner 2026-11-18: "brug mere af
+   pladsen så der ikke er spild plads i embedded … en samlet løsning". On a desktop window the page uses the whole width
+   (no 1480 px canvas), and an app shown inside sits under one slim 40 px bar with plain buttons; the app's own scrollbar
+   is the only one (the app view already fills the window under the top bar). Phones/tablets and browsers: unchanged. ---- */
+@media (min-width:1280px){
+  html.kr-app{--canvas:calc(100vw - 2 * var(--gut));--gut:24px}
+  html.kr-app #appView .app-bar{min-height:40px;gap:8px;padding:2px 8px 2px var(--edge-l);background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+  html.kr-app #appView .app-ic{width:24px;height:24px;border-radius:7px}
+  html.kr-app #appView .app-ic img,html.kr-app #appView .app-ic svg{width:16px;height:16px}
+  html.kr-app #appView .app-crumb{font-size:13px}
+  html.kr-app #appView .app-name{font:600 14px/1.2 var(--sans)}
+  html.kr-app #appView .app-acts{gap:4px}
+  html.kr-app #appView .app-acts .btn{min-height:30px;height:30px;padding:0 10px;font-size:13px;border-radius:8px;background:transparent;border-color:transparent;color:var(--tx-2)}
+  html.kr-app #appView .app-acts .btn:hover{background:rgba(127,127,127,.16);color:var(--tx)}
+  html.kr-app #appView .app-acts .btn svg{width:15px;height:15px}
+  html.kr-app #appView .app-acts .icon-btn{width:30px;height:30px;min-height:30px;border-radius:8px;background:transparent;border-color:transparent}
+}
+
+/* The cameras window: every tile is live (1.80.1); the chip says what the tile really shows */
+#modal .ct-img video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s;pointer-events:none}
+#modal .ct-img video.on{opacity:1}
+#modal .ct-img .ct-mode{position:absolute;right:8px;top:8px;z-index:2;padding:3px 8px;border-radius:999px;background:rgba(0,0,0,.5);color:#fff;font:600 11px/1.2 system-ui,sans-serif;pointer-events:none}
+#modal .ct-img .ct-mode:empty{display:none}
+#modal .ct-img .ct-mode[data-m=live]::before{content:'';display:inline-block;width:6px;height:6px;margin-right:5px;border-radius:50%;background:#ff453a;vertical-align:1px}
+
+/* An app shown inside Kontrolrum fills its place: no strip above it (owner 2026-11-18). The top bar or the dock is the way on. */
+html #appView .app-bar{display:none}
+@media (max-width:999px), (max-width:1279px) and (orientation:portrait) and (hover:none), (max-width:1279px) and (orientation:portrait) and (any-pointer:coarse){
+  /* a phone with an app that is not a tab has neither bar nor dock: one small round button back, on top of the app */
+  html:not(.cg-app-tab) #appView .app-bar{display:block;position:absolute;z-index:3;top:calc(var(--safe-t) + 6px);left:calc(var(--safe-l) + 8px);width:auto;min-height:0;padding:0;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+  html:not(.cg-app-tab) #appView .app-bar>:not(.app-back){display:none}
+  html:not(.cg-app-tab) #appView .app-back{display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;color:#fff;background:rgba(10,14,22,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  html:not(.cg-app-tab) #appView .app-back>span{display:none}
+}
+
+/* ======================================================================
+   Indstillinger → Om → Opdateringer (app.js updBoxHtml, skitse A 2026-11-19): one plate, one line each for Kontrolrum, the desktop
+   app and the music card – version, channel, "… klar" and a button. Phones: the button goes under the text.
+   ====================================================================== */
+/* Indstillinger → Musik: one block per person (public/app.js renderMusicPeople). */
+#modal .mp-list{display:grid;gap:10px;margin-bottom:16px}
+#modal .mp-person{display:grid;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-tile);background:var(--tile-bg)}
+#modal .mp-head{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
+#modal .mp-head .btn{margin-left:auto}
+#modal .mp-av{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:var(--ctl-bg);color:var(--tx);font:700 13px/1 var(--sans)}
+#modal .mp-av svg{width:16px;height:16px}
+#modal .mp-meta{color:var(--tx-3);font-size:12.5px}
+#modal .kru{display:grid;gap:10px}
+#modal .kru-head{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+#modal .kru-head h3{margin:0;font:650 var(--fs-h3)/1.2 var(--sans);letter-spacing:-.01em}
+#modal .kru-when{margin-left:auto;font:500 var(--fs-small)/1.3 var(--sans);color:var(--tx-3)}
+#modal .kru .linkish{display:inline;min-height:0;padding:0;border:0;background:none;font:inherit;color:var(--tint-tx);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+#modal .kru .linkish:disabled{color:var(--tx-3);cursor:default;text-decoration:none}
+#modal .kru-list{border:1px solid var(--plate-line);border-radius:var(--r-plate);background:var(--plate-bg);box-shadow:var(--plate-shadow);overflow:hidden}
+#modal .kru-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 14px;padding:14px var(--plate-pad)}
+#modal .kru-row+.kru-row{border-top:1px solid var(--plate-line)}
+#modal .kru-ic{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--ctl-bg);color:var(--tx-2)}
+#modal .kru-ic svg{width:20px;height:20px}
+#modal .kru-main{min-width:0}
+#modal .kru-name{font:600 var(--fs-body)/1.25 var(--sans);color:var(--tx)}
+#modal .kru-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:3px;font:500 var(--fs-small)/1.3 var(--sans);color:var(--tx-3)}
+#modal .kru-ver{font-family:var(--mono);color:var(--tx-2)}
+#modal .kru-chsel select{min-height:0;height:24px;width:auto;padding:0 22px 0 9px;border:0;border-radius:999px;background-color:var(--ctl-bg);font:600 11px/1 var(--sans);letter-spacing:.05em;text-transform:uppercase;color:var(--tx-2);cursor:pointer}
+#modal .kru-new{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--good)}
+#modal .kru-new::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--good)}
+#modal .kru-acts{display:flex;gap:8px;align-items:center;justify-content:flex-end}
+#modal .kru-sub{grid-column:2/-1;min-width:0;font:500 var(--fs-small)/1.45 var(--sans);color:var(--tx-3)}
+#modal .kru-err{color:var(--critical)}
+#modal .kru-sub details{display:inline}
+#modal .kru-sub details[open]{display:block;margin-top:6px}
+#modal .kru-sub summary{display:inline;cursor:pointer;color:var(--tint-tx)}
+#modal .kru-sub pre{max-height:220px;overflow:auto;margin:6px 0 0;padding:8px 10px;border-radius:10px;background:var(--ctl-bg);font:500 11px/1.45 var(--mono);white-space:pre-wrap}
+#modal .kru-sub form{margin-top:8px}
+#modal .kru .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#modal #krDesktopUpdate:not([hidden]){padding:12px var(--plate-pad);border:1px solid var(--plate-line);border-radius:var(--r-plate);background:var(--plate-bg)}
+@media (max-width:640px){#modal .kru-row{grid-template-columns:auto minmax(0,1fr)}#modal .kru-acts{grid-column:2/-1;justify-content:flex-start}#modal .kru-acts:empty{display:none}}
+
+/* ======================================================================
+   INDSTILLINGER → TJENESTER (1.101.0, "forslag A"): filter chips, the top-menu strip (drag / arrow buttons), the table and the
+   edit panel at the right. Below 1000: a list; a chosen service is a page of its own with the segments Generelt/Login/Visning/API.
+   ====================================================================== */
+#modal .m-body:has(>.sa){grid-template-columns:minmax(0,1fr)}
+#modal .sa{display:flex;flex-direction:column;gap:12px;min-width:0;max-width:100%}
+#modal .sa>*{min-width:0;max-width:100%}
+#modal .sa .l-short{display:none}
+#modal .sa .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#modal .sa-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#modal .sa-top .sp{flex:1}
+#modal .sa-chips{display:flex;gap:8px;flex-wrap:wrap}
+#modal .sa-chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 13px;border:0;border-radius:999px;background:var(--ctl-bg);color:var(--tx);font:550 var(--fs-ctl-sm)/1 var(--sans);cursor:pointer;white-space:nowrap}
+#modal .sa-chip b{font-weight:500;color:var(--tx-3)}
+#modal .sa-chip[aria-pressed=true]{background:var(--on-bg);color:var(--on-ink)}
+#modal .sa-chip[aria-pressed=true] b{color:var(--on-ink-2)}
+#modal .sa-gsel .cg-input,#modal .sa-q .cg-input{min-height:36px;border-radius:12px;font-size:14px}
+#modal .sa-gsel .cg-input{width:auto;padding-right:12px}
+#modal .sa-q .cg-input{width:210px}
+#modal .sa-add{min-height:38px;gap:6px}
+#modal .sa .btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2}
+#modal .sa-fab{display:none}
+/* the top-menu strip */
+#modal .sa-strip{min-width:0;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;background:var(--tile-bg);box-shadow:var(--tile-shadow)}
+#modal .sa-strip-l{font:600 13px/1 var(--sans);color:var(--tx-2);flex:none}
+#modal .sa-tm{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none;min-width:0}
+#modal .sa-tmi{position:relative;display:flex;align-items:center;gap:7px;min-height:34px;padding:4px 9px 4px 5px;border-radius:11px;background:var(--ctl-bg);font:600 13px/1 var(--sans);color:var(--tx);cursor:grab;user-select:none;-webkit-user-select:none;transition:box-shadow .15s,transform .15s}
+#modal .sa-tmi .grip{padding:0 1px;color:var(--tx-3);font-weight:800;letter-spacing:-1px;touch-action:none}
+#modal .sa-tmi .app-icon.sm{width:22px;height:22px;border-radius:6px;box-shadow:none}
+#modal .sa-tmi .app-icon img{width:16px;height:16px}
+#modal .sa-tmi .app-icon .mono{font-size:10px}
+#modal .sa-tmi .n{font-size:11px;color:var(--tx-3)}
+#modal .sa-tmi.over{opacity:.55}
+#modal .sa-tmi.drag{cursor:grabbing;z-index:2;transform:scale(1.05);box-shadow:0 10px 24px -8px rgba(0,0,0,.55),0 0 0 2px var(--tint)}
+#modal .sa-tmi.sa-slot{background:none;border:1.5px dashed var(--line-2);color:var(--tx-3);font-weight:500;cursor:default;padding:4px 10px}
+#modal .sa-mv{display:inline-grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:7px;background:var(--ctl-bg-h);color:var(--tx);font:700 15px/1 var(--sans);cursor:pointer}
+#modal .sa-mv:disabled{opacity:.3;cursor:default}
+/* the arrow buttons: on the chosen service's chip, or while the chip has keyboard focus (else out of sight, still reachable) */
+#modal .sa-tmi:not(.sel):not(:focus-within) .sa-mv{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#modal .sa-strip-h{margin-left:auto;font-size:12.5px;color:var(--tx-3);text-align:right}
+/* table + panel */
+#modal .sa-split{display:grid;grid-template-columns:minmax(0,1fr) 470px;gap:16px;align-items:start}
+#modal .sa-tbl{border-radius:20px;background:linear-gradient(var(--tile-bg),var(--tile-bg)),var(--bg-2);box-shadow:var(--tile-shadow);overflow:hidden}
+#modal :is(.sa-th,.sa-row){display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1.2fr) 96px 12px;gap:12px;align-items:center;padding:9px 16px}
+#modal .sa-th{padding:12px 16px 8px;font:700 11.5px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--tx-3)}
+#modal .sa-row{width:100%;margin:0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+#modal .sa-row:hover{background:var(--ctl-bg)}
+#modal .sa-row.on{background:var(--tint-soft);box-shadow:inset 3px 0 0 var(--tint)}
+#modal .sa-row.off{opacity:.6}
+#modal .sa-row:focus-visible{outline:2px solid var(--tint);outline-offset:-2px}
+#modal .sa-nm{display:flex;align-items:center;gap:11px;min-width:0}
+#modal .sa-nm>span:last-child{min-width:0}
+#modal .sa-nm .app-icon.sm{width:34px;height:34px;border-radius:10px}
+#modal .sa-nm .app-icon img{width:22px;height:22px}
+#modal .sa-nm b{display:block;font:600 14.5px/1.25 var(--sans)}
+#modal .sa-off{font:500 11px var(--sans);color:var(--tx-3)}
+#modal :is(.sa-nm,.sa-lg) small{display:block;margin-top:2px;font-size:12px;color:var(--tx-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#modal .sa-lg{min-width:0}
+#modal .sa-lg small{margin-top:4px}
+#modal .sa-tag{display:inline-block;padding:4px 8px;border-radius:7px;background:var(--tint-soft);color:var(--tint-tx);font:700 12px/1 var(--sans);white-space:nowrap}
+#modal .sa-tmc{color:var(--tx-3)}
+#modal .sa-chev{color:var(--tx-3);font-size:18px}
+#modal .sa-none{padding:22px 16px}
+#modal .sa-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 8px;border-radius:999px;font:600 12.5px/1 var(--sans);white-space:nowrap;background:var(--ctl-bg);color:var(--tx-3)}
+#modal .sa-pill::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+#modal .sa-pill.ok{background:var(--good-soft);color:var(--good)}
+#modal .sa-pill.err{background:var(--crit-soft);color:var(--crit)}
+#modal .sa-pill.none{background:var(--warn-soft);color:var(--warn)}
+#modal .sa-pill.basic{background:rgba(10,132,255,.16);color:#4da3ff}
+[data-theme=light] #modal .sa-pill.basic{color:#0a6ad6}
+#modal .sa-panel{position:sticky;top:88px;display:flex;flex-direction:column;gap:12px;max-height:calc(100dvh - 300px);overflow:auto;overscroll-behavior:contain;padding:18px 18px 0;border-radius:20px;background:linear-gradient(var(--tile-bg),var(--tile-bg)),var(--bg-2);box-shadow:var(--tile-shadow)}
+#modal .sa-empty{padding:8px 4px 18px;color:var(--tx-2)}
+#modal .sa-ph{display:flex;align-items:center;gap:12px}
+#modal .sa-ph .app-icon.lg{width:56px;height:56px;border-radius:16px}
+#modal .sa-ph .app-icon.lg img{width:34px;height:34px}
+#modal .sa-pt{flex:1;min-width:0}
+#modal .sa-pt h3{margin:0;font:700 21px/1.15 var(--sans);letter-spacing:-.01em}
+#modal .sa-pt small{display:block;margin-top:3px;font-size:12.5px;color:var(--tx-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#modal .sa-pr{display:flex;flex-direction:column;align-items:flex-end;gap:9px;flex:none}
+#modal .sa-x{display:none}
+#modal .sa-segs{display:flex;gap:2px;padding:3px;border-radius:13px;background:var(--ctl-bg);overflow-x:auto;scrollbar-width:none}
+#modal .sa-segs::-webkit-scrollbar{display:none}
+#modal .sa-segs button{flex:1 0 auto;min-height:34px;padding:0 7px;border:0;border-radius:10px;background:none;color:var(--tx-2);font:600 12.5px/1 var(--sans);white-space:nowrap;cursor:pointer}
+#modal .sa-segs button[aria-selected=true]{background:var(--on-bg);color:var(--on-ink)}
+#modal .sa-dot{display:inline-block;width:7px;height:7px;margin-left:5px;border-radius:50%;background:var(--warn);vertical-align:middle}
+#modal .sa-panel .sa-sec{display:none}
+#modal .sa-panel[data-seg=general] .sa-sec[data-seg=general],#modal .sa-panel[data-seg=api] .sa-sec[data-seg=api],#modal .sa-panel[data-seg=login] .sa-sec[data-seg=login],
+#modal .sa-panel[data-seg=view] .sa-sec[data-seg=view],#modal .sa-panel[data-seg=measure] .sa-sec[data-seg=measure],#modal .sa-panel[data-seg=adv] .sa-sec[data-seg=adv]{display:flex}
+#modal .sa-pr{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:210px;gap:6px}
+#modal .sa-miss{color:var(--warn)}
+#modal .sa-grid textarea{min-height:110px;font:500 13px/1.45 var(--mono,ui-monospace,monospace)}
+#modal .sa-tgs{display:flex;flex-wrap:wrap;gap:8px}
+#modal .sa-vis .tile-note{margin:8px 0 0;font-size:12px}
+#modal .sa-tg{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:4px 12px 4px 5px;border:0;border-radius:999px;background:var(--ctl-bg);color:var(--tx);font:600 13px/1 var(--sans);cursor:pointer}
+#modal .sa-tg:disabled{opacity:.45;cursor:default}
+#modal .sa-tg i{position:relative;width:34px;height:20px;border-radius:999px;background:var(--line-2);transition:background-color .15s}
+#modal .sa-tg i::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .15s}
+#modal .sa-tg[aria-checked=true] i{background:var(--good)}
+#modal .sa-tg[aria-checked=true] i::after{left:16px}
+#modal .sa-tg b{color:var(--tint-tx)}
+#modal .sa-form{display:flex;flex-direction:column;gap:12px}
+#modal .sa-sec{display:flex;flex-direction:column;gap:10px}
+#modal .sa-h{display:flex;align-items:center;gap:8px;margin:4px 0 0;font:700 11.5px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--tx-3)}
+#modal .sa-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+#modal .sa-grid .field{display:flex;flex-direction:column;gap:5px;margin:0;min-width:0}
+#modal .sa-grid .field label{font:600 13px/1.2 var(--sans);color:var(--tx-2)}
+#modal .sa-grid .sa-full{grid-column:1/-1}
+#modal .sa-sw{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 10px;border:1px solid var(--well-line);border-radius:var(--r-field);background:var(--well)}
+#modal .sa-sw label{position:relative;display:block;cursor:pointer}
+#modal .sa-sw input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+#modal .sa-sw i{display:block;width:24px;height:24px;border-radius:50%}
+#modal .sa-sw i.none{background:repeating-linear-gradient(45deg,var(--line-2) 0 3px,transparent 3px 6px);box-shadow:inset 0 0 0 1.5px var(--line-2)}
+#modal .sa-sw input:checked+i{outline:2px solid var(--tx);outline-offset:2px}
+#modal .sa-sw input:focus-visible+i{outline:3px solid var(--tint);outline-offset:3px}
+#modal .sa-banner{padding:10px 12px;border-radius:12px;font-size:13.5px;line-height:1.4}
+#modal .sa-banner.err{background:var(--crit-soft);color:var(--crit);box-shadow:inset 0 0 0 1px var(--crit-line)}
+#modal .sa-banner.ok{background:var(--good-soft);color:var(--good)}
+#modal .sa-banner.warn{background:var(--warn-soft);color:var(--tx);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 45%,transparent)}
+#modal .fh-moved{margin:0 0 12px}
+/* 1.103.1: "Skal login følge med til den nye adresse?" (app.js askKeepLogin; the box is styring.css .st-ask) */
+.kr-ask{width:min(460px,calc(100vw - 32px))}
+.kr-ask-h{margin:0 0 8px;font:700 var(--fs-h3)/1.3 var(--sans);letter-spacing:-.01em}
+.kr-ask .kr-ask-t{font:400 15px/1.5 var(--sans);color:var(--tx-2,var(--tx))}
+.kr-ask-b{flex-wrap:wrap}
+.kr-ask-b .sp{flex:1}
+@media (max-width:520px){.kr-ask-b .btn{flex:1 1 100%}.kr-ask-b .sp{display:none}.kr-ask-b [value=keep]{order:-2}.kr-ask-b [value=clear]{order:-1}}
+#modal .sa-help{margin:0;padding:10px 12px;border-radius:12px;background:rgba(10,132,255,.12);box-shadow:inset 0 0 0 1px rgba(10,132,255,.3);font-size:13px;line-height:1.45;color:var(--tx-2)}
+#modal .sa-help b{color:var(--tx)}
+#modal .sa-sec .tile-note{margin:0}
+#modal .linkish.sa-danger{color:var(--crit);font-weight:600}
+#modal .sa-foot{position:sticky;bottom:0;z-index:1;display:flex;align-items:center;gap:8px;margin-top:4px;padding:12px 0 16px;border-top:1px solid var(--line);background:linear-gradient(var(--tile-bg),var(--tile-bg)),var(--bg-2)}
+#modal .sa-foot .sp{flex:1}
+#modal .btn.sa-armed{background:var(--crit);color:#fff}
+#modal .sa-panel>.form{padding-bottom:16px}
+/* the service's side panel (1.103.0): one row to Indstillinger › Tjenester (administrators) – all set-up lives there */
+#drawer .d-setrow{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:0;background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+#drawer .d-setrow:hover{background:var(--ctl-bg)}
+#drawer .d-setrow:focus-visible{outline:2px solid var(--tint);outline-offset:-2px}
+#drawer .d-setic{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px;background:rgba(94,92,230,.18);color:#8e8cff}
+[data-theme=light] #drawer .d-setic{color:#4b49c8}
+#drawer .d-setic svg{width:20px;height:20px}
+#drawer .d-settx{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+#drawer .d-settx b{font:650 15px/1.2 var(--sans)}
+#drawer .d-settx small{font-size:13px;line-height:1.35;color:var(--tx-3)}
+#drawer .d-setchev{flex:none;font-size:22px;line-height:1;color:var(--tx-3)}
+#modal .ct-fixed{flex:none;margin-bottom:6px;padding:4px 9px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font:600 12px/1 var(--sans)}
+@media (min-width:1000px){
+  #modal .modal-panel:has(.sa){width:min(1480px,100%)}
+}
+@media (min-width:1000px) and (max-width:1359px){
+  #modal .sa-split{grid-template-columns:minmax(0,1fr) 420px}
+  #modal :is(.sa-th,.sa-row){grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 12px}
+  #modal .sa-tmc{display:none}
+  #modal .sa-strip-h .l-long{display:none}
+  #modal .sa-strip-h .l-short{display:inline}
+}
+/* ---- phones and tablets: a list; a chosen service is a page of its own (the segments) ---- */
+@media (max-width:999px){
+  #modal .sa .l-long{display:none}
+  #modal .sa .l-short{display:inline}
+  #modal .sa-top{gap:8px}
+  #modal .sa-chips{order:3;flex:1 0 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  #modal .sa-chips::-webkit-scrollbar{display:none}
+  #modal .sa-chip{min-height:38px;font-size:15px}
+  #modal .sa-top .sp{display:none}
+  #modal .sa-q{flex:1;order:1}
+  #modal .sa-q .cg-input{width:100%;min-height:40px}
+  #modal .sa-gsel{order:2}
+  #modal .sa-gsel .cg-input{min-height:40px;max-width:150px}
+  #modal .sa-add{display:none}
+  #modal .sa-strip{flex-wrap:wrap;gap:8px 10px;padding:12px}
+  #modal .sa-strip-h{font-size:13px}
+  #modal .sa-tm{order:3;flex:1 0 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  #modal .sa-tmi{flex:none;min-height:40px;font-size:15px}
+  #modal .sa-split{grid-template-columns:minmax(0,1fr)}
+  #modal .sa-th{display:none}
+  #modal .sa-row{grid-template-columns:minmax(0,1fr) auto 12px;padding:11px 14px;min-height:64px}
+  #modal .sa-row:first-child{border-top:0}
+  #modal .sa-lg small,#modal .sa-tmc{display:none}
+  #modal .sa-nm b{font-size:16px}
+  #modal .sa-nm small{font-size:13px}
+  #modal .sa-nm .app-icon.sm{width:38px;height:38px}
+  #modal .sa-pill{font-size:14px;padding:6px 12px 6px 10px}
+  #modal .sa-fab{display:inline-flex;position:sticky;bottom:calc(14px + var(--safe-b));z-index:2;align-self:flex-end;gap:6px;min-height:50px;padding:0 22px;border-radius:999px;font-size:17px;box-shadow:0 12px 28px -10px rgba(0,0,0,.6)}
+  #modal .sa-panel{display:none;position:static;max-height:none;overflow:visible;padding:0;border-radius:0;background:none;box-shadow:none}
+  #modal .sa.sa-open :is(.sa-top,.sa-strip,.sa-tbl,.sa-fab){display:none}
+  #modal .sa.sa-open .sa-panel{display:flex}
+  #modal .sa-x{display:grid;flex:none;width:var(--tap);height:var(--tap);border-radius:50%;align-self:flex-start}
+  #modal .sa-ph{flex-wrap:wrap}
+  #modal .sa-pr{order:3;flex:1 0 100%;max-width:none;justify-content:flex-start}
+  #modal .sa-ph .app-icon.lg{width:60px;height:60px}
+  #modal .sa-segs button{min-height:40px;padding:0 12px;font-size:15px}
+  #modal .sa-panel .sa-sec>.sa-h{display:none}
+  #modal .sa-grid{grid-template-columns:minmax(0,1fr)}
+  #modal .sa-grid .field label{font-size:15px}
+  #modal .sa-foot{bottom:0;padding:12px 0 calc(12px + var(--safe-b));background:var(--sheet-bg, var(--tile-bg))}
+  #modal .sa-foot .btn{flex:1;min-height:48px;justify-content:center}
+  #modal .sa-foot .sp{display:none}
+  #modal .sa-foot [data-action=sa-disable]{display:none}
+  #modal .sa-panel[data-seg=view] .sa-foot [data-action=sa-disable]{display:inline-flex}
+}
+#modal .sa-colors .sa-sw{justify-content:flex-start;gap:12px}
+
+/* ======================================================================
+   INDSTILLINGER → ADGANG FOR PROGRAMMER (app.js loadApiKeys, the shared design Faelles-design/api-noegler): two explanation
+   cards, the plate "API-nøgler" (a table on wide screens, cards on phones), the form "Ny API-nøgle" and the key shown once.
+   ====================================================================== */
+#modal .m-body:has(>.ak),#modal .m-body:has(>.ak-dlg){grid-template-columns:minmax(0,1fr)}
+#modal .modal-panel:has(.ak){width:min(1120px,100%)}
+#modal .ak{display:grid;gap:16px;min-width:0;container-type:inline-size}
+#modal .ak .sr-only,#modal .set .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#modal .ak code,#modal .ak-dlg code{font:500 .92em/1.3 var(--mono)}
+#modal .ak-ic{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;background:rgba(10,132,255,.18);color:#4ea1ff}
+#modal .ak-ic svg{width:19px;height:19px}
+#modal .ak-ic.person{background:rgba(191,90,242,.18);color:#c77dff}
+#modal .ak-ic.ok{background:var(--good-soft);color:var(--good)}
+#modal .ak-intro{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#modal .ak-card{display:flex;gap:12px;align-items:flex-start;padding:14px var(--plate-pad);border:1px solid var(--plate-line);border-radius:var(--r-plate);background:var(--plate-bg);box-shadow:var(--plate-shadow)}
+#modal .ak-card b{display:block;font:650 var(--fs-body)/1.3 var(--sans);color:var(--tx)}
+#modal .ak-card p{margin:3px 0 0;font:500 var(--fs-small)/1.45 var(--sans);color:var(--tx-3)}
+#modal .ak .linkish{display:inline;min-height:0;padding:0;border:0;background:none;font:inherit;color:var(--tint-tx);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+#modal .ak-plate{border:1px solid var(--plate-line);border-radius:var(--r-plate);background:var(--plate-bg);box-shadow:var(--plate-shadow);overflow:hidden}
+#modal .ak-head{display:flex;align-items:center;gap:10px;padding:14px var(--plate-pad) 0}
+#modal .ak-head h3{margin:0;font:650 var(--fs-h3)/1.2 var(--sans);letter-spacing:-.01em}
+#modal .ak-count{min-width:22px;padding:3px 7px;border-radius:999px;background:var(--ctl-bg);font:650 11px/1 var(--sans);text-align:center;color:var(--tx-2)}
+#modal .ak-new{margin-left:auto;gap:6px}
+#modal .ak .btn svg,#modal .ak-dlg .btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2}
+#modal .ak-lead{margin:8px var(--plate-pad) 12px;font:500 var(--fs-small)/1.45 var(--sans);color:var(--tx-3)}
+#modal .ak-empty{margin:0;padding:18px var(--plate-pad);border-top:1px solid var(--plate-line);color:var(--tx-3)}
+#modal .ak-row{display:grid;grid-template-columns:minmax(0,1.7fr) 132px minmax(0,1fr) minmax(0,1.3fr) 40px;align-items:center;gap:6px 14px;padding:12px var(--plate-pad);border-top:1px solid var(--plate-line)}
+#modal .ak-th{padding-top:9px;padding-bottom:9px;font:600 var(--fs-small)/1.2 var(--sans);color:var(--tx-2)}
+#modal .ak-c{display:grid;gap:3px;min-width:0}
+#modal .ak-c>span:not(.ak-badge){font:500 var(--fs-body)/1.3 var(--sans);color:var(--tx)}
+#modal .ak-c small{font:500 var(--fs-small)/1.35 var(--sans);color:var(--tx-3);overflow-wrap:anywhere}
+#modal .ak-name b{font:600 var(--fs-body)/1.3 var(--sans);color:var(--tx);overflow-wrap:anywhere}
+#modal .ak-used{display:inline-flex;align-items:center;gap:7px}
+#modal .ak-used.never{color:var(--tx-3)!important}
+#modal .ak-dot{width:8px;height:8px;border-radius:50%;background:var(--good);flex:none}
+#modal .ak-dot.old{background:var(--tint)}
+#modal .ak-badge{justify-self:start;display:inline-block;padding:4px 8px;border-radius:6px;background:var(--ctl-bg);font:700 10.5px/1.1 var(--sans);letter-spacing:.05em;text-transform:uppercase;color:var(--tx-2);white-space:nowrap}
+#modal .ak-badge.lv-control{background:rgba(10,132,255,.2);color:#6cb2ff}
+#modal .ak-badge.lv-admin,#modal .ak-badge.old{background:var(--tint-soft);color:var(--tint-tx)}
+#modal .ak-del{justify-items:end}
+#modal .ak-del .icon-btn{width:36px;height:36px}
+#modal .ak-del .icon-btn svg{width:18px;height:18px}
+#modal .ak-del .icon-btn.danger{background:var(--crit-soft);color:var(--crit)}
+#modal .ak-foot{display:flex;gap:9px;align-items:flex-start;padding:11px var(--plate-pad);border-top:1px solid var(--plate-line);font:500 var(--fs-small)/1.45 var(--sans);color:var(--tx-3)}
+#modal .ak-foot svg{flex:none;width:16px;height:16px;margin-top:1px}
+#modal .ak-foot code{padding:1px 5px;border-radius:5px;background:var(--ctl-bg);color:var(--tx-2)}
+#modal .ak-rej{color:var(--tx-2)}
+#modal .ak-rej svg{color:var(--tint-tx)}
+/* the form and the key shown once */
+#modal .ak-dlg{display:grid;gap:16px;width:min(640px,100%);margin:0 auto;padding:18px var(--plate-pad) 20px;border:1px solid var(--plate-line);border-radius:var(--r-plate);background:var(--plate-bg);box-shadow:var(--plate-shadow)}
+#modal .ak-dlg-h{display:flex;align-items:center;gap:10px}
+#modal .ak-dlg-h h3{margin:0;font:650 var(--fs-h3)/1.25 var(--sans)}
+#modal .ak-dlg-h .close-x{margin-left:auto}
+#modal .ak-dlg .field{display:grid;gap:6px}
+#modal .ak-levels{display:grid;gap:8px;margin:0;padding:0;border:0}
+#modal .ak-levels legend{margin-bottom:6px;font:600 var(--fs-small)/1.2 var(--sans);color:var(--tx-2)}
+#modal .ak-level{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+#modal .ak-level:has(input:checked){border-color:var(--tint-line);background:var(--tint-soft)}
+#modal .ak-level input{appearance:none;-webkit-appearance:none;flex:none;width:20px;height:20px;margin:1px 0 0;border:2px solid var(--line-2);border-radius:50%;cursor:pointer}
+#modal .ak-level input:checked{border-color:var(--tint);box-shadow:inset 0 0 0 4px var(--plate-bg);background:var(--tint)}
+#modal .ak-level input:focus-visible,#modal .ak-switch input:focus-visible,#modal .ak-saved input:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
+#modal .ak-level b,#modal .ak-switch b{display:block;font:600 var(--fs-body)/1.3 var(--sans);color:var(--tx)}
+#modal .ak-level small,#modal .ak-switch small{display:block;margin-top:2px;font:500 var(--fs-small)/1.4 var(--sans);color:var(--tx-3)}
+#modal .ak-opts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+#modal .ak-switch{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
+#modal .ak-switch input{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:42px;height:26px;margin:0;border-radius:999px;background:var(--line-2);transition:background-color var(--t);cursor:pointer}
+#modal .ak-switch input::after{content:'';position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.28);transition:transform var(--t) var(--ease)}
+#modal .ak-switch input:checked{background:var(--tint)}
+#modal .ak-switch input:checked::after{transform:translateX(16px)}
+#modal .ak-dlg-f{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+#modal .ak-once{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:12px;background:var(--tint-soft);border:1px solid var(--tint-line);color:var(--tx)}
+#modal .ak-once>svg{flex:none;width:22px;height:22px;color:var(--tint-tx)}
+#modal .ak-once b{font:650 var(--fs-body)/1.3 var(--sans)}
+#modal .ak-once p{margin:4px 0 0;font:500 var(--fs-small)/1.45 var(--sans);color:var(--tx-2)}
+#modal .ak-keyrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+#modal .ak-key{width:100%;min-height:0;resize:none;padding:10px 12px;border:1.5px dashed var(--tint-line);border-radius:10px;background:var(--well,var(--ctl-bg));font:600 14px/1.45 var(--mono);color:var(--tx);word-break:break-all}
+#modal .ak-keyrow .btn{gap:6px}
+#modal .ak-use{margin:0;padding:10px 12px;border-radius:10px;background:var(--ctl-bg);font:600 12.5px/1.6 var(--mono);color:var(--tx-2);white-space:pre-wrap;overflow-wrap:anywhere}
+#modal .ak-saved{display:flex;gap:10px;align-items:center;font:500 var(--fs-body)/1.35 var(--sans);color:var(--tx);cursor:pointer}
+#modal .ak-saved input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--tint)}
+@media (max-width:760px){
+  #modal .ak-intro,#modal .ak-opts{grid-template-columns:minmax(0,1fr)}
+  #modal .ak-new{padding-inline:12px}
+  #modal .ak-keyrow{grid-template-columns:minmax(0,1fr)}
+}
+/* the list as cards when its plate is narrow (phones, a narrow window) */
+@container (max-width:700px){
+  #modal .ak-th{display:none}
+  #modal .ak-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:start;gap:8px 12px}
+  #modal .ak-row>.ak-name{grid-column:1/3;grid-row:1}
+  #modal .ak-row>.ak-c:nth-child(2){grid-column:1/3;grid-row:2}
+  #modal .ak-row>.ak-c:nth-child(3){grid-column:1;grid-row:3}
+  #modal .ak-row>.ak-c:nth-child(4){grid-column:2/-1;grid-row:3}
+  #modal .ak-row>.ak-c:nth-child(3)::before{content:'Oprettet';font:600 11px/1 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--tx-3)}
+  #modal .ak-row>.ak-c:nth-child(4)::before{content:'Sidst brugt';font:600 11px/1 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--tx-3)}
+  #modal .ak-del{grid-column:3;grid-row:1}
+}
+/* ---- Indstillinger's list folds to a rail (the owner's rule for all his apps: AI-Workspace Faelles-design/
+   sammenklappelig-menu.md; app.js setNavHtml, public/nav-collapse.js). Wide screens only: the toggle at the bottom of the list
+   ("Klap menuen sammen" / "Fold menuen ud", Ctrl+B / ⌘B), html.kr-nav-collapsed = folded (saved per browser). Folded: a 64 px
+   rail of group icons (title + aria-label, the open group marked, counters as a small number or a dot on the icon), the search
+   as a button that unfolds the list, and the open group's sections as a row of tabs under the title (.set-subs). ---- */
+#modal .set-qbtn,#modal .set-collapse,#modal .set-subs,#modal .set-gb{display:none}
+@media (min-width:1000px){
+  #modal .set-collapse{display:flex;align-items:center;gap:10px;flex:none;width:100%;min-height:40px;margin-top:10px;padding:6px 10px;border:0;border-radius:12px;background:none;color:var(--tx-3);font:550 13.5px/1.2 var(--sans);text-align:left;cursor:pointer}
+  #modal .set-collapse:hover{background:var(--ctl-bg);color:var(--tx)}
+  #modal .set-collapse:focus-visible,#modal .set-qbtn:focus-visible{outline:2px solid var(--tint);outline-offset:1px}
+  #modal .set-collapse svg{flex:none;width:16px;height:16px;margin:0 7px}
+  #modal .set-collapse .nav-collapse-l{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html.nav-anim #modal .set{transition:grid-template-columns .18s cubic-bezier(.2,.8,.2,1)}
+  html.nav-anim #modal .set-collapse svg{transition:transform .18s}
+  html.kr-nav-collapsed #modal .set{grid-template-columns:64px minmax(0,1fr)}
+  html.kr-nav-collapsed #modal .set-nav{align-items:center;padding:4px 8px var(--gut);overflow-x:hidden;scrollbar-width:none}
+  html.kr-nav-collapsed #modal .set-nav::-webkit-scrollbar{display:none}
+  html.kr-nav-collapsed #modal :is(.set-q,.set-gt,.set-adm,.set-gh .set-chev,.set-secs,.set-ver,.set-collapse .nav-collapse-l){display:none}
+  html.kr-nav-collapsed #modal .set-qbtn{display:grid;place-items:center;flex:none;width:44px;height:44px;margin:0 0 10px;padding:0;border:1px solid var(--well-line);border-radius:12px;background:var(--well);color:var(--tx-3);cursor:pointer}
+  html.kr-nav-collapsed #modal .set-qbtn:hover{color:var(--tx);border-color:var(--line-2)}
+  html.kr-nav-collapsed #modal .set-qbtn svg{width:17px;height:17px}
+  html.kr-nav-collapsed #modal .set-list{align-items:center;width:100%;gap:4px}
+  html.kr-nav-collapsed #modal .set-gh{justify-content:center;width:48px;min-height:48px;padding:8px}
+  html.kr-nav-collapsed #modal .set-grp.open .set-gh{background:color-mix(in srgb,var(--gc) 14%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--gc) 60%,transparent)}
+  html.kr-nav-collapsed #modal .set-gi{position:relative}
+  html.kr-nav-collapsed #modal .set-gb{display:grid;place-items:center;position:absolute;top:-6px;right:-7px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--warn);box-shadow:0 0 0 2px var(--surface-1);color:#1a1a19;font:700 10px/1 var(--sans)}
+  html.kr-nav-collapsed #modal .set-gb.dot{min-width:0;width:9px;height:9px;padding:0;top:-3px;right:-3px;background:var(--crit)}
+  html.kr-nav-collapsed #modal .set-collapse{justify-content:center;width:48px;margin-top:auto;padding:8px}
+  html.kr-nav-collapsed #modal .set-collapse svg{margin:0;transform:rotate(180deg)}
+  html.kr-nav-collapsed #modal .set-main{padding-left:12px}
+  html.kr-nav-collapsed #modal .set-subs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+  #modal .set-sub{min-height:32px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--tx-2);font:550 13.5px/1 var(--sans);cursor:pointer}
+  #modal .set-sub:hover{background:var(--ctl-bg);color:var(--tx)}
+  #modal .set-sub[aria-current]{border-color:transparent;background:var(--on-bg);color:var(--on-ink);font-weight:650}
+}
+@media (prefers-reduced-motion:reduce){html.nav-anim #modal .set,html.nav-anim #modal .set-collapse svg{transition:none}}
+
+/* Indstillinger › Installation: the notice while the local setup (site.json) is missing, broken or not made yet */
+.set-notice { border-radius: 12px; padding: 12px 14px; margin: 0 0 16px; border: 1px solid rgba(255, 159, 10, .45); background: rgba(255, 159, 10, .1); }
+.set-notice.crit { border-color: rgba(255, 69, 58, .5); background: rgba(255, 69, 58, .1); }
+.set-notice p { margin: 4px 0 0; }
+
+/* JSON boxes as rows (overlays.js jsonRows) */
+#modal .ov-jrows{display:grid;border:1px solid var(--plate-line);border-radius:var(--r-plate);background:var(--plate-bg);overflow:hidden}
+#modal .ov-jrows:empty{display:none}
+#modal .ov-jrow{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 10px;padding:10px var(--plate-pad)}
+#modal .ov-jrow+.ov-jrow{border-top:1px solid var(--line)}
+#modal .ov-jrow .j-f{display:grid;gap:3px;flex:1 1 100px;min-width:0;font-size:var(--fs-small);color:var(--tx-3)}
+#modal .ov-jrow .j-f input{min-height:38px;padding:0 10px;border:0;border-radius:10px;background:var(--well);color:var(--tx);min-width:0;font:inherit;font-size:var(--fs-body,15px)}
+#modal .ov-jrow .j-b{flex:0 0 auto;display:flex;align-items:center;gap:6px;min-height:38px}
+#modal .ov-jrow .j-b input{width:18px;height:18px;min-height:0}
+#modal .ov-jrow .j-del{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:none;color:var(--bad,#e5484d);font:600 18px/1 var(--sans);cursor:pointer}
+#modal .ov-jrow .j-del:hover{background:var(--ctl-bg)}
+#modal .ov-jbar{display:flex;align-items:center;gap:14px;margin:10px 0 4px}

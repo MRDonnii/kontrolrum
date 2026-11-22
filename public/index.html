@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="da" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kontrolrum</title>
+  <meta name="theme-color" content="#0a0c11" id="themeColor">
+  <meta name="color-scheme" content="dark light">
+  <!-- Home screen (iPhone/iPad "Føj til hjemmeskærm", Android "Installer"): standalone, own icon, content under the status bar. -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Kontrolrum">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/styles.css">
+  <script>
+    // Apply saved theme before first paint.
+    (function () { try {
+      // App mode: Kontrolrum in its own window (the desktop app, github.com/MRDonnii/kontrolrum-desktop). Its start script
+      // runs before this one on every page in WebView2, WKWebView and WebKitGTK and sets window.__krDesktop (1.0.0+) and
+      // the cookie kr_app=1 (1.0.2+). ?kr_app=1 turns it on in an ordinary browser too (kept in the cookie), ?kr_app=0 off.
+      // Then the page goes edge to edge with a compact app bar (styles.css "App mode"); a browser sees no change.
+      var q = /[?&]kr_app=([01])(&|$)/.exec(location.search);
+      if (q) document.cookie = q[1] === '1' ? 'kr_app=1; path=/; max-age=31536000; SameSite=Lax' : 'kr_app=; path=/; max-age=0; SameSite=Lax';
+      if (q ? q[1] === '1' : window.__krDesktop || /(^|;\s*)kr_app=1(;|$)/.test(document.cookie)) document.documentElement.classList.add('kr-app');
+      // The new version (/ny/) is the standard since 1.56.0: every device goes there unless it chose "Klassisk design"
+      // (localStorage kr-design = 'classic'); this classic page stays for those, and its design button goes back to /ny/.
+      if (localStorage.getItem('kr-design') !== 'classic' && location.pathname === '/') { location.replace('/ny/' + location.search + location.hash); return; }
+      var t = localStorage.getItem('kr-theme'); if (t) document.documentElement.dataset.theme = t;
+      if (t === 'light') document.getElementById('themeColor').setAttribute('content', '#eef1f6');
+      var side = localStorage.getItem('kr-side');
+      // Portrait screens up to 1400 px wide start with the icon rail unless the user chose otherwise (the rail only exists
+      // from 1280 px; phones and tablets have their own navigation, see styles.css "v1.23").
+      var portrait = window.matchMedia('(orientation: portrait) and (min-width: 1024px) and (max-width: 1400px)').matches;
+      if (side === 'collapsed' || (!side && portrait)) document.documentElement.classList.add('side-collapsed');
+    } catch (e) {} })();
+  </script>
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="auth" id="auth" hidden></div>
+
+  <div class="shell">
+    <!-- Desktop: fixed sidebar. Mobile: the same element becomes a sticky top bar with a horizontal category row. -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <img src="/favicon.svg?v=2" alt="" width="34" height="34">
+        <div>
+          <div class="brand-name" id="brandName">Kontrolrum</div>
+          <div class="brand-sub" id="brandSub"></div>
+        </div>
+        <button class="collapse-btn" id="collapseBtn" title="Skjul menu" aria-label="Skjul menu">
+          <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+        </button>
+      </div>
+      <button class="icon-btn search-btn" id="searchBtn" title="Søg" aria-label="Søg">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </button>
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search" type="search" placeholder="Søg…" autocomplete="off" spellcheck="false">
+        <kbd>/</kbd>
+      </label>
+      <nav class="side-nav" id="sideNav" aria-label="Navigation"></nav>
+      <div class="side-status" id="topChips"></div>
+      <div class="side-foot">
+        <button class="side-user" id="userBtn" title="Min konto" aria-label="Min konto" hidden></button>
+        <button class="icon-btn" id="themeBtn" title="Skift tema" aria-label="Skift tema">
+          <svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        </button>
+        <button class="icon-btn" id="designBtn" title="Skift til det nye design" aria-label="Skift til det nye design">
+          <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.9-.8 1.9-1.9 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.3 17 3 12 3Z"/><path d="M7.5 12.5h.01M9.5 8.5h.01M14 7.5h.01"/></svg>
+        </button>
+        <button class="icon-btn" id="settingsBtn" title="Indstillinger" aria-label="Indstillinger">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <div class="content">
+      <!-- Phones and tablets (< 1280 px): a slim top bar with search, status chips and (phones) account + settings. -->
+      <header class="mbar" id="mbar">
+        <button class="mbar-brand" type="button" data-view="home" aria-label="Overblik">
+          <img src="/favicon.svg?v=2" alt="" width="30" height="30"><b id="mbarTitle">Kontrolrum</b>
+        </button>
+        <label class="search mbar-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="msearch" type="search" placeholder="Søg…" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Søg">
+          <button class="mbar-clear" id="msearchClear" type="button" aria-label="Luk søgning">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </label>
+        <div class="mbar-chips" id="barChips"></div>
+        <button class="icon-btn mbar-btn" id="msearchBtn" type="button" aria-label="Søg">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </button>
+        <button class="side-user mbar-btn mbar-user" id="mUserBtn" type="button" aria-label="Min konto" hidden></button>
+        <button class="icon-btn mbar-btn" id="mSettingsBtn" type="button" aria-label="Indstillinger">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+        </button>
+      </header>
+      <main class="page">
+        <div id="homeView">
+          <section class="hero">
+            <div class="hero-left">
+              <div class="greeting" id="greeting">God dag</div>
+              <div class="clock" id="clock">--:--</div>
+              <div class="date" id="date"></div>
+              <div class="hero-summary" id="heroSummary"></div>
+            </div>
+            <!-- display: contents on wide screens (the cards stay items of the hero grid); a swipeable row on phones. -->
+            <div class="hero-cards">
+            <div class="weather-card" id="weather" hidden></div>
+            <button class="agenda-card" id="agenda" hidden aria-label="Åbn kalender"></button>
+            <div class="cam-card" id="heroCam" hidden role="button" tabindex="0" aria-label="Åbn kameraer">
+              <div class="hc-img"><img id="heroCamImg" alt=""><video id="heroCamVideo" muted playsinline autoplay disablepictureinpicture></video></div>
+              <div class="hc-label" id="heroCamLabel"></div>
+            </div>
+            <div class="cam-card cam2" id="heroCam2" hidden role="button" tabindex="0" aria-label="Åbn kameraer">
+              <div class="hc-img"><img id="heroCam2Img" alt=""><video id="heroCam2Video" muted playsinline autoplay disablepictureinpicture></video></div>
+              <div class="hc-label" id="heroCam2Label"></div>
+            </div>
+            </div>
+            <div class="hero-dots" id="heroDots" aria-hidden="true"></div>
+          </section>
+          <!-- Family view (user setting): who's home, scenes and the family's tool pages. -->
+          <section class="family-strip" id="familyStrip" hidden></section>
+          <div class="live-row">
+            <section class="car-strip" id="carStrip" hidden aria-label="Bil og opladning"></section>
+            <section class="now-strip" id="nowStrip" hidden aria-label="Afspiller nu"></section>
+          </div>
+
+          <section class="alerts" id="alerts" aria-label="Advarsler"></section>
+
+          <div class="section-head sh-kpis"><h2>Overblik</h2></div>
+          <section class="kpis" id="kpis" aria-label="Overblik"></section>
+
+          <div class="section-head sh-favs"><h2>Favoritter</h2><span class="meta" id="favMeta"></span></div>
+          <div class="cards" id="favorites"></div>
+          <p class="fav-empty" id="favEmpty" hidden>Ingen favoritter endnu. Tryk på stjernen ☆ på et kort for at sætte det her.</p>
+        </div>
+
+        <div id="listView" hidden>
+          <div class="list-head" id="listHead"></div>
+          <div id="groups"></div>
+          <p class="empty" id="emptyState" hidden>Ingen tjenester matcher søgningen.</p>
+        </div>
+
+        <!-- Administrators: everything Home Assistant can update (incl. the Unraid containers), filled by app.js. -->
+        <div id="updatesView" class="updates-view" hidden></div>
+
+        <!-- Tool pages: events, containers, camera events, energy, leaving home, watch, backup, ask (app.js). -->
+        <div id="toolView" class="tool-view" hidden></div>
+
+        <!-- Musik: the music player card from Home Assistant (public/music.js + public/vendor/ha-music-card). -->
+        <div id="musicView" class="music-view" hidden></div>
+
+        <footer class="foot" id="foot"></footer>
+      </main>
+      <!-- An app shown inside Kontrolrum ("Vis inde i Kontrolrum"): toolbar + iframe, filled by app.js. -->
+      <section class="app-view" id="appView" hidden></section>
+    </div>
+  </div>
+
+  <!-- Phones: bottom tab bar (filled by app.js). "Menu" opens the full navigation (the sidebar as a panel). -->
+  <nav class="tabbar" id="tabBar" aria-label="Hovedmenu"></nav>
+  <div class="nav-scrim" id="navScrim" data-navclose></div>
+
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-scrim" data-close></div>
+    <div class="drawer-panel" tabindex="-1" role="dialog" aria-labelledby="drawerTitle">
+      <div id="drawerBody"></div>
+    </div>
+  </aside>
+
+  <div class="modal" id="modal" hidden>
+    <div class="modal-scrim" data-close></div>
+    <div class="modal-panel" role="dialog" aria-modal="true">
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+  <div class="toast" id="toast" hidden></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
