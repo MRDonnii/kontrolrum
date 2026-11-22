@@ -305,3 +305,28 @@ test('without a GitHub token: a public repo is read anonymously, a private one a
     assert.ok(seen.length >= 2 && seen.every((a) => a === null), 'no authorization header without a token');
   } finally { srv.close(); }
 });
+
+test('a rejected token: the call is retried once without it; only if that fails too is the token blamed', async () => {
+  const seen = [];
+  let open = true;
+  const srv = http.createServer((req, res) => {
+    seen.push(req.headers.authorization || null);
+    const anon = !req.headers.authorization;
+    const ok = anon && open && req.url.startsWith(`/repos/${KR_REPO}/releases?`);
+    res.writeHead(ok ? 200 : anon ? 404 : 401, { 'content-type': 'application/json' });
+    res.end(JSON.stringify(ok ? [release('v1.99.1', { prerelease: false })] : { message: anon ? 'Not Found' : 'Bad credentials' }));
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  try {
+    const su = new SelfUpdate({ dir: tmp(), version: '1.98.10', getSettings: () => ({ kontrolrumChannel: 'stable' }), getToken: () => 'slettet', api: `http://127.0.0.1:${srv.address().port}`, log: () => {} });
+    let st = await su.check();
+    assert.equal(st.error ?? null, null);
+    assert.equal(st.available?.tag, 'v1.99.1', 'the public release is found without the dead token');
+    assert.deepEqual(seen.slice(0, 2), ['Bearer slettet', null]);
+    open = false;
+    seen.length = 0;
+    st = await su.check();
+    assert.match(st.error, /afviser tokenen/);
+    assert.deepEqual(seen, ['Bearer slettet', null], 'one retry, no more');
+  } finally { srv.close(); }
+});

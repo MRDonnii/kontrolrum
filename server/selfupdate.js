@@ -211,6 +211,10 @@ export class SelfUpdate extends EventEmitter {
     }
     if (!res.ok) {
       await res.body?.cancel().catch(() => {});
+      // A rejected token (deleted or expired) on a public repo: the same call without it still works.
+      if (token && res.status === 401) {
+        try { return await this.json(p, ''); } catch { throw Object.assign(new Error('GitHub afviser tokenen (udløbet eller forkert) – gem en ny under Indstillinger → Opdateringer'), { wait: HOUR }); }
+      }
       if (!token && [401, 403, 404].includes(res.status) && res.headers.get('x-ratelimit-remaining') !== '0') throw Object.assign(new Error(`Kontrolrum har ingen GitHub-token, og ${KR_REPO} er ikke offentligt (eller findes ikke). Gem en token under Indstillinger → Opdateringer – den skal kunne læse ${KR_REPO}.`), { wait: HOUR });
       if (res.status === 401) throw Object.assign(new Error('GitHub afviser tokenen (udløbet eller forkert) – gem en ny under Indstillinger → Opdateringer'), { wait: HOUR });
       if (res.status === 403 && res.headers.get('x-ratelimit-remaining') === '0') {

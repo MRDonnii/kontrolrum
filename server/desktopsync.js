@@ -235,6 +235,10 @@ export class DesktopSync extends EventEmitter {
     }
     if (res.ok) return res;
     await res.body?.cancel().catch(() => {});
+    // A rejected token (deleted or expired) on a public repo: the same call without it still works.
+    if (token && res.status === 401) {
+      try { return await this.get(p, null, accept, timeout, repo); } catch { throw new SyncError('GitHub afviser tokenen (udløbet eller forkert) – gem en ny under Indstillinger → Opdateringer', { wait: HOUR }); }
+    }
     const h = (k) => res.headers.get(k);
     const s = res.status;
     if ((s === 403 || s === 429) && (h('x-ratelimit-remaining') === '0' || h('retry-after'))) {

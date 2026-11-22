@@ -273,6 +273,31 @@ test('no token and a public repo (a public install): the release is fetched anon
   } finally { t.done(); gh.close(); }
 });
 
+test('a rejected token on a public repo: each call is retried once without it and the release is fetched', async () => {
+  const gh = await fakeGithub();
+  gh.public = true;
+  gh.releases = [release(1, '1.2.0')];
+  const t = setup(gh, { token: 'slettet' });
+  try {
+    const st = await t.s.check();
+    assert.equal(st.error, null);
+    assert.match(st.message, /Hentede 1\.2\.0 fra GitHub/);
+    assert.deepEqual(Object.keys(t.desktop.latest().files).sort(), ['linux-x64', 'macos-arm64', 'macos-x64', 'windows-x64']);
+    for (let i = 0; i < gh.apiAuth.length; i += 2) assert.deepEqual(gh.apiAuth.slice(i, i + 2), ['Bearer slettet', null], 'token first, then the same call anonymously');
+  } finally { t.done(); gh.close(); }
+});
+
+test('a rejected token on a private repo: the anonymous retry fails too, so the token error stays', async () => {
+  const gh = await fakeGithub();
+  gh.releases = [release(1, '1.2.0')];
+  const t = setup(gh, { token: 'slettet' });
+  try {
+    const st = await t.s.check();
+    assert.match(st.error, /afviser tokenen/);
+    assert.deepEqual(gh.apiAuth, ['Bearer slettet', null], 'one retry, no more');
+  } finally { t.done(); gh.close(); }
+});
+
 test('GitHub down, rate-limited or refusing the token: current files stay, the next try backs off', async () => {
   const gh = await fakeGithub();
   const t = setup(gh);
