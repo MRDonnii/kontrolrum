@@ -76,6 +76,10 @@ test('through the proxy: page, API call, token refresh, real login and websocket
   const refreshed = await (await fetch(`${base}/auth/token`, { method: 'POST', headers: form, body: `grant_type=refresh_token&refresh_token=${HA_SSO_TOKEN}` })).json();
   assert.equal(refreshed.access_token, HA_SSO_TOKEN);
   assert.equal(seen['/auth/token'], undefined);
+  // An old, real HA refresh token left in the browser is answered here too and never reaches HA (it would loop there)
+  const stale = await (await fetch(`${base}/auth/token`, { method: 'POST', headers: form, body: 'grant_type=refresh_token&refresh_token=old-real-token&client_id=x' })).json();
+  assert.equal(stale.access_token, HA_SSO_TOKEN);
+  assert.equal(seen['/auth/token'], undefined);
 
   await (await fetch(`${base}/auth/token`, { method: 'POST', headers: form, body: 'grant_type=authorization_code&code=abc' })).text();
   assert.equal(seen['/auth/token'].body, 'grant_type=authorization_code&code=abc');

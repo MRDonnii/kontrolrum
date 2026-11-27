@@ -21,6 +21,21 @@ export function isSsoRefresh(body) {
   const p = new URLSearchParams(body.toString('utf8'));
   return p.get('grant_type') === 'refresh_token' && p.get('refresh_token') === HA_SSO_TOKEN;
 }
+// Any token refresh from a signed-in admin's HA page. An old, real HA refresh token left in the browser (from before the
+// placeholder, or a page that was never reloaded) would be refused by HA, and HA's page retries without pause – a loop that
+// loads HA, its ban log, DNS (reverse lookups per failure) and the client's battery. Kontrolrum answers every refresh itself.
+export function isRefresh(body) {
+  return new URLSearchParams(body.toString('utf8')).get('grant_type') === 'refresh_token';
+}
+let staleLogged = 0, staleCount = 0;
+function logStale(req) {
+  staleCount++;
+  const now = Date.now();
+  if (now - staleLogged < 60_000) return;
+  staleLogged = now;
+  console.log(`[ha-sso] gammelt HA-token i browseren besvaret af Kontrolrum (${staleCount} gange) – ${String(req.headers['user-agent'] || '').slice(0, 80)}`);
+  staleCount = 0;
+}
 
 // Only HA's own page may use the swap: a websocket opened by another site carries the visitor's cookie as well.
 export function sameOriginSocket(req) {
@@ -40,7 +55,8 @@ function readLimited(req) {
 export async function prepareRequest(req, res, accessToken) {
   if (req.method === 'POST' && req.url.split('?')[0] === '/auth/token') {
     const body = await readLimited(req);
-    if (isSsoRefresh(body)) {
+    if (isRefresh(body)) {
+      if (!isSsoRefresh(body)) logStale(req);
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
       res.end(JSON.stringify(tokenReply()));
       return null;
