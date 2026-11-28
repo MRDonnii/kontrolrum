@@ -1,4 +1,4 @@
-// Copied from Smart Home Cards v0.5.277 (src/cards/ha-music-card/icons.js, 24b7353) by tools/sync-music-card.sh – edit it there.
+// Copied from Smart Home Cards v0.5.319 (src/cards/ha-music-card/icons.js, 72029cf) by tools/sync-music-card.sh – edit it there.
 // Material Design Icons paths (Apache-2.0, Pictogrammers), inlined so the card draws without ha-icon lookups.
 export const ICONS = {
   home: "M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z",

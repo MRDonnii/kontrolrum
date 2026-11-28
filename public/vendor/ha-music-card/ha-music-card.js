@@ -1,4 +1,4 @@
-// Copied from Smart Home Cards v0.5.277 (src/cards/ha-music-card/ha-music-card.js, 24b7353) by tools/sync-music-card.sh – edit it there.
+// Copied from Smart Home Cards v0.5.319 (src/cards/ha-music-card/ha-music-card.js, 72029cf) by tools/sync-music-card.sh – edit it there.
 // HA Music Card: a full music app for Music Assistant inside Home Assistant (library, search, detail pages, queue,
 // speaker picking and grouping, now-playing bar / full-screen player). Look and feel follow Spotify and the Music
 // Assistant web app. The shell is built once; views redraw their own region and the now-playing parts update in place.
@@ -14,7 +14,7 @@ import {
 } from "./views.js";
 import { sampleColor, tone } from "./color.js";
 
-const VERSION = "0.1.5";
+const VERSION = "0.1.6";
 const GROUPING = 524288;
 const PAGE = 50;
 const RECENT_KEY = "ha-music-card:recent-searches";
@@ -106,7 +106,8 @@ class HaMusicCard extends HTMLElement {
   // ---------- Shell ----------
   _build() {
     this._built = true;
-    this._touch = typeof matchMedia === "function" && matchMedia("(hover: none)").matches;
+    // Kun rene touch-enheder: en touchskærm-PC med mus melder "hover: none" for sit primære input (Claude AI, 2026-11-28)
+    this._touch = typeof matchMedia === "function" && matchMedia("(any-hover: none)").matches;
     this.shadowRoot.innerHTML = `<style>${STYLES}</style><ha-card class="mc"><div class="shell wide${this._touch ? " touch" : ""}">
       <nav class="side"></nav>
       <main class="main"><header class="top"></header><div class="content"></div></main>

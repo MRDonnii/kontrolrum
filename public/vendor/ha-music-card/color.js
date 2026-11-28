@@ -1,4 +1,4 @@
-// Copied from Smart Home Cards v0.5.277 (src/cards/ha-music-card/color.js, 24b7353) by tools/sync-music-card.sh – edit it there.
+// Copied from Smart Home Cards v0.5.319 (src/cards/ha-music-card/color.js, 72029cf) by tools/sync-music-card.sh – edit it there.
 // Dominant colour of an album cover for the accent, hero gradient and mini player. Needs CORS on the image (Music
 // Assistant's proxy and most streaming CDNs send it); without it the card keeps the theme colour. By Claude AI.
 const cache = new Map();

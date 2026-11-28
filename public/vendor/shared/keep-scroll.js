@@ -1,4 +1,4 @@
-// Copied from Smart Home Cards v0.5.277 (src/cards/shared/keep-scroll.js, 24b7353) by tools/sync-music-card.sh – edit it there.
+// Copied from Smart Home Cards v0.5.319 (src/cards/shared/keep-scroll.js, 72029cf) by tools/sync-music-card.sh – edit it there.
 /**
  * Cards that redraw part of themselves with innerHTML remove the control that was just tapped. WebKit (Safari and the
  * Home Assistant apps on iPhone, iPad and Mac) then scrolls the page up to the card itself. Run such a redraw through

@@ -1,4 +1,4 @@
-// Copied from Smart Home Cards v0.5.277 (src/cards/ha-music-card/api.js, 24b7353) by tools/sync-music-card.sh – edit it there.
+// Copied from Smart Home Cards v0.5.319 (src/cards/ha-music-card/api.js, 72029cf) by tools/sync-music-card.sh – edit it there.
 // Music Assistant data access for ha-music-card. Everything goes through Home Assistant's websocket: the
 // music_assistant integration (library, search, play, queue state) and, when installed, the mass_queue custom
 // integration (queue editing, recommendations and raw Music Assistant API commands for track lists).

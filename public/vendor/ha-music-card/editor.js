@@ -1,4 +1,4 @@
-// Copied from Smart Home Cards v0.5.277 (src/cards/ha-music-card/editor.js, 24b7353) by tools/sync-music-card.sh – edit it there.
+// Copied from Smart Home Cards v0.5.319 (src/cards/ha-music-card/editor.js, 72029cf) by tools/sync-music-card.sh – edit it there.
 // Visual editor for ha-music-card: a plain ha-form. Players given as objects ({entity_id, name, icon}) keep their extra
 // fields when the list is edited. By Claude AI.
 const SCHEMA = [
