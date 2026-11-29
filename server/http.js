@@ -2,9 +2,31 @@
 // Self-signed certificates are accepted on purpose: most LAN gear (UniFi, Unraid, Scrypted) uses them.
 import http from 'node:http';
 import https from 'node:https';
+import dns from 'node:dns';
 
-const insecureAgent = new https.Agent({ rejectUnauthorized: false, keepAlive: true, keepAliveMsecs: 1000, timeout: 30_000 });
-const plainAgent = new http.Agent({ keepAlive: true, keepAliveMsecs: 1000, timeout: 30_000 });
+// DNS-cache: Node slår værtsnavnet op ved hver ny forbindelse. Kontrolrum prober mange tjenester på samme vært
+// (fx pink.seedhost.eu) hele tiden, hvilket gav ca. 2.200 DNS-opslag i timen i AdGuard. Svar gemmes i 5 min;
+// fejl gemmes ikke, så en vært der kommer tilbage bliver fundet med det samme.
+const DNS_TTL_MS = 5 * 60_000;
+const dnsCache = new Map();
+export function cachedLookup(hostname, options, callback) {
+  if (typeof options === 'function') { callback = options; options = {}; }
+  if (typeof options === 'number') options = { family: options };
+  const opts = options || {};
+  const reply = (addresses) => (opts.all ? callback(null, addresses) : callback(null, addresses[0].address, addresses[0].family));
+  const key = `${hostname}|${opts.family || 0}`;
+  const hit = dnsCache.get(key);
+  if (hit && hit.expires > Date.now()) { process.nextTick(reply, hit.addresses); return; }
+  dns.lookup(hostname, { ...opts, all: true }, (err, addresses) => {
+    if (err) return callback(err);
+    if (!addresses?.length) return callback(Object.assign(new Error(`getaddrinfo ENOTFOUND ${hostname}`), { code: 'ENOTFOUND' }));
+    dnsCache.set(key, { addresses, expires: Date.now() + DNS_TTL_MS });
+    reply(addresses);
+  });
+}
+
+const insecureAgent = new https.Agent({ rejectUnauthorized: false, keepAlive: true, keepAliveMsecs: 1000, timeout: 30_000, lookup: cachedLookup });
+const plainAgent = new http.Agent({ keepAlive: true, keepAliveMsecs: 1000, timeout: 30_000, lookup: cachedLookup });
 
 export function request(url, opts = {}) {
   const {
