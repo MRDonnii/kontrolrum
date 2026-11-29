@@ -1,6 +1,6 @@
 {
   "name": "kontrolrum",
-  "version": "1.107.4",
+  "version": "1.107.5",
   "description": "Overblik over alle tjenester, servere og Home Assistant på ét sted",
   "type": "module",
   "private": true,
