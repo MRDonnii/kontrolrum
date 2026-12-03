@@ -86,6 +86,9 @@
       <button class="cg-avatar" id="cgAvatar" type="button" data-nav="konto" aria-haspopup="dialog" aria-expanded="false" aria-label="Konto"></button>
     </div>
   </header>
+  <!-- An app shown inside on a screen with the bar: the bar folds up and leaves this strip at the top edge (nav.js peek, shell.css).
+       It lies outside the iframe, so the mouse is seen here; the handle is for a finger. -->
+  <div class="cg-peek-strip" id="cgPeek" hidden><button class="cg-peek-tab" id="cgPeekTab" type="button" aria-controls="cgBar" aria-expanded="false" aria-label="Vis menulinjen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
 
   <!-- Menus: full-width panels under the bar (desktop, tablet landscape), sheets from the dock (Kiosk, tablet portrait),
        bottom sheets (phone). Rendered by nav.js; open state = <html class="nav-open" data-nav="huset|tjenester|drift|konto|palette">. -->

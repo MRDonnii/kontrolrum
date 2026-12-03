@@ -444,6 +444,92 @@ export function renderNav() {
   const av = $('#cgAvatar'); const ini = (initials(S.me.name) || '?')[0];
   if (av.textContent !== ini) { av.textContent = ini; av.title = `${S.me.name} – konto`; }
   renderNp();
+  peekSync();
+}
+
+// ---------- the bar folds away over an app (1.108.0) ----------
+// Owner 2026-12-03, with the Home Assistant front page cut off at the bottom: "menuen oppe i toppen skal være sådan en
+// drop-down, man sådan hover over, og så kommer den ned for at få noget mere plads". An app shown inside Kontrolrum on a
+// screen with the bar (the dock regimes already hide the bar for an app – shell.css) gets the whole height: the bar slides
+// up and leaves the strip #cgPeek with a handle at the top edge. The strip is outside the iframe, so the mouse is seen
+// there (an iframe swallows every mouse event over it). Down: the mouse rests on the strip, a tap or click on the handle,
+// or keyboard focus in the bar. Up: the mouse leaves the bar (and its menus), a tap or click lands in the app (the window
+// loses focus to the iframe), Escape, the handle again, or PEEK_TOUCH untouched after a finger opened it. An open menu,
+// the account popover or keyboard focus in the bar keeps it down. Classes on <html>: cg-peek (folded mode), cg-peek-open.
+const PEEK_DELAY = 120, PEEK_LEAVE = 450, PEEK_TOUCH = 8000;   // ms
+let peekT = 0, overBar = false, peekByTouch = false;
+const peekOn = () => root.classList.contains('cg-peek');
+const peekOpen = () => root.classList.contains('cg-peek-open');
+const inBar = (el) => !!el?.closest?.('#cgBar, #cgPeek, .cg-menu, #cgAcct');
+// what keeps the bar down: a menu from the bar (not the palette – it has its own surface); for the keyboard also focus in it
+const menuHeld = () => root.classList.contains('nav-open') && root.dataset.nav !== 'palette';
+const peekHeld = () => menuHeld() || (byKey && inBar(document.activeElement));
+function setPeek(open) {
+  clearTimeout(peekT);
+  open = open && peekOn();
+  if (!open) peekByTouch = false;
+  if (!open && peekOpen() && document.activeElement?.closest?.('#cgBar')) document.activeElement.blur();   // no focus left in a bar out of sight
+  root.classList.toggle('cg-peek-open', open);
+  const tab = $('#cgPeekTab');
+  if (tab && tab.getAttribute('aria-expanded') !== String(open)) {
+    tab.setAttribute('aria-expanded', String(open));
+    tab.setAttribute('aria-label', open ? 'Skjul menulinjen' : 'Vis menulinjen');
+  }
+  if (open && peekByTouch) peekT = setTimeout(peekIdle, PEEK_TOUCH);
+}
+function peekIdle() { if (peekHeld() || overBar) peekT = setTimeout(peekIdle, PEEK_TOUCH); else setPeek(false); }
+// the mouse's grace timer: a menu from the bar holds it, keyboard focus left behind in the bar does not
+function peekLater(open, ms, held = menuHeld) { clearTimeout(peekT); peekT = setTimeout(() => (open ? setPeek(true) : !held() && !overBar && setPeek(false)), ms); }
+// renderNav (every render, resize, rotation): folded mode exactly while an app is open and the bar is shown for it.
+function peekSync() {
+  const bar = $('#cgBar'), strip = $('#cgPeek');
+  if (!bar || !strip) return;
+  const on = !!S.app && root.classList.contains('app-open') && getComputedStyle(bar).display !== 'none';
+  if (on === peekOn()) return;
+  root.classList.toggle('cg-peek', on);
+  strip.hidden = !on;
+  overBar = false;
+  setPeek(false);
+}
+function peekInit() {
+  // the mouse: resting on the strip opens, leaving the bar and its menus closes (a short grace for a wobbly hand)
+  document.addEventListener('pointerover', (e) => {
+    if (!peekOn() || e.pointerType !== 'mouse') return;
+    overBar = inBar(e.target);
+    if (e.target.closest?.('#cgPeek')) { if (!peekOpen()) peekLater(true, PEEK_DELAY); else clearTimeout(peekT); }
+    else if (overBar) { if (peekOpen()) clearTimeout(peekT); }
+    else if (peekOpen()) peekLater(false, PEEK_LEAVE);
+    else clearTimeout(peekT);
+  });
+  // into the iframe or out of the window: the page sees no pointerover there, only this
+  document.addEventListener('pointerout', (e) => {
+    if (!peekOn() || e.pointerType !== 'mouse' || inBar(e.relatedTarget)) return;
+    overBar = false;
+    if (peekOpen()) peekLater(false, PEEK_LEAVE); else clearTimeout(peekT);   // passing the strip on the way out of the window does not open it
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (!peekOn() || e.pointerType === 'mouse') return;
+    if (inBar(e.target)) { peekByTouch = true; if (peekOpen()) { clearTimeout(peekT); peekT = setTimeout(peekIdle, PEEK_TOUCH); } }
+  }, true);
+  // the handle: a finger or the keyboard toggles; the mouse only opens (resting on it has usually opened it already)
+  $('#cgPeekTab')?.addEventListener('click', (e) => {
+    const mouse = e.pointerType === 'mouse' || (e.detail > 0 && !peekByTouch && matchMedia('(hover:hover)').matches);
+    if (mouse) setPeek(true); else setPeek(!peekOpen());
+  });
+  // keyboard: Tab into the bar shows it, Tab out of it folds it away
+  document.addEventListener('focusin', (e) => { if (peekOn() && byKey && e.target.closest?.('#cgBar')) setPeek(true); });
+  document.addEventListener('focusout', (e) => { if (peekOn() && peekOpen() && byKey && !inBar(e.relatedTarget)) peekLater(false, PEEK_LEAVE, peekHeld); });
+  // a tap or click in the app: the iframe takes the focus from this window
+  window.addEventListener('blur', () => { setTimeout(() => { if (peekOpen() && document.activeElement?.id === 'appFrame' && !peekHeld()) setPeek(false); }, 0); });
+  // Escape folds the bar away first (the engine's Escape would close the app)
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !peekOpen() || root.classList.contains('nav-open') || !$('#modal')?.hidden || document.querySelector('.drawer.open')) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (inBar(document.activeElement)) document.activeElement.blur();
+    setPeek(false);
+  }, true);
+  // a menu from the bar closed while the pointer is elsewhere: the bar goes up too
+  onMenu((name) => { if (!name && peekOpen() && !overBar && !peekByTouch) peekLater(false, PEEK_LEAVE); });
 }
 
 // ---------- now playing (SPEC D12) ----------
@@ -575,6 +661,7 @@ function followSystem() {
 let byKey = false;
 export function init() {
   markMode();
+  peekInit();
   try { window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', followSystem); } catch { /* old browser: the choice at load stands */ }
   document.addEventListener('keydown', () => { byKey = true; }, true);
   document.addEventListener('pointerdown', () => { byKey = false; }, true);
