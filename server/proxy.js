@@ -12,6 +12,18 @@ import { novncRoute, rewriteVncPage } from './novnc.js';
 const HOP = new Set(['connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization', 'te', 'trailer', 'transfer-encoding', 'upgrade', 'host', 'accept-encoding', 'authorization']);
 const DROP_RES = new Set(['content-length', 'content-encoding', 'transfer-encoding', 'connection', 'keep-alive', 'strict-transport-security', 'content-security-policy', 'content-security-policy-report-only', 'www-authenticate']);
 const TEXT = /^(text\/html|text\/css|application\/(x-)?javascript|text\/javascript|application\/json)/i;
+// Static scripts and styles on an app's own port: the app's own gzip/brotli passes through untouched. Their content never
+// names the app's LAN address, so there is nothing to rewrite, and buffering + rewriting them uncompressed cost a lot:
+// Home Assistant's frontend is ~21 MB raw against ~8 MB compressed, and its card bundles arrived so late that the
+// dashboard showed "Konfigurationsfejl" before they were defined (2026-12-03).
+const ASSET = /\.(m?js|css)$/i;
+const ENCODINGS = ['br', 'gzip', 'deflate'];
+export function passEncoding(portMode, method, url, acceptEncoding) {
+  if (!portMode || (method !== 'GET' && method !== 'HEAD') || !ASSET.test(String(url || '').split('?')[0])) return null;
+  const want = String(acceptEncoding || '').toLowerCase().split(',').map((x) => x.split(';')[0].trim());
+  const ok = ENCODINGS.filter((e) => want.includes(e));
+  return ok.length ? ok.join(', ') : null;
+}
 
 // portMode: the app gets its own Kontrolrum port and keeps its real paths, so nothing but the origin is rewritten.
 export function target(svc, portMode = false) {
@@ -151,6 +163,7 @@ export async function proxyHttp(req, res, svc, creds, prefix, raw = false, portM
   // The Spamfilter's own strict CSP (incl. the sandbox on its mail preview) still fits on its own port: real paths, 'self' = this origin.
   const keepCsp = portMode && auth?.type === 'spamfilter';
   const aware = !portMode && !raw && hasPrefix(prefix) && prefixAware(svc);
+  const passEnc = passEncoding(portMode, req.method, req.url, req.headers['accept-encoding']);
 
   const attempt = (canRetry) => {
     const headers = {};
@@ -162,7 +175,7 @@ export async function proxyHttp(req, res, svc, creds, prefix, raw = false, portM
     // No creds: an app on its own name without (or without the right to) auto-login – the browser's own header passes.
     if (!auth && creds && !(req.headers.authorization && !/^Basic /i.test(req.headers.authorization))) headers.authorization = basic(creds);
     else if (!auth && req.headers.authorization) headers.authorization = req.headers.authorization;
-    headers['accept-encoding'] = 'identity';
+    headers['accept-encoding'] = passEnc || 'identity';
     if (aware) headers['x-forwarded-prefix'] = prefix.replace(/\/$/, '');
     if (headers.origin) headers.origin = t.origin;
     if (headers.referer) headers.referer = portMode ? headers.referer.replace(/^https?:\/\/[^/]+\//, `${t.origin}/`) : headers.referer.replace(/^https?:\/\/[^/]+\/open\/[^/]+\//, `${t.origin}${t.basePath}`);
@@ -205,6 +218,15 @@ export async function proxyHttp(req, res, svc, creds, prefix, raw = false, portM
       }
       if (out['set-cookie']) out['set-cookie'] = [].concat(out['set-cookie']).map((c) => cookieToBrowser(c, { ns, secure, t, prefix }));
       out['cache-control'] = out['cache-control'] || 'no-cache';
+      const enc = String(ur.headers['content-encoding'] || '').trim().toLowerCase();
+      if (passEnc) out.vary = [...new Set(String(out.vary || '').split(',').map((v) => v.trim()).filter(Boolean).concat('Accept-Encoding'))].join(', ');
+      if (passEnc && enc && enc !== 'identity') {
+        out['content-encoding'] = ur.headers['content-encoding'];
+        if (ur.headers['content-length']) out['content-length'] = ur.headers['content-length'];
+        res.writeHead(ur.statusCode, out);
+        ur.pipe(res);
+        return;
+      }
       const type = ur.headers['content-type'] || '';
       // Remember which service this tab is using, so stray absolute requests (websockets, XHR) can follow it.
       if (/text\/html/i.test(type) && !raw && !portMode) out['set-cookie'] = [...[].concat(out['set-cookie'] || []), `kr_open=${svc.id}; Path=/; SameSite=Lax`];
