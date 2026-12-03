@@ -51,6 +51,35 @@ function readLimited(req) {
   });
 }
 
+// Home Assistant without the SSO swap (another user, or a page opened before it): a refresh token HA has refused is
+// remembered for a while and answered here, slowly, so a page that retries without pause never reaches HA again
+// (each refusal costs HA a ban-log line and a reverse DNS lookup, and the page loops at full speed).
+const DEAD_MS = 10 * 60_000, DEAD_DELAY_MS = 15_000;
+const deadRefresh = new Map();   // sha256 of the refresh token -> time it may be tried again
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export async function guardRefresh(req, res, base, { delay = DEAD_DELAY_MS, now = Date.now } = {}) {
+  if (req.method !== 'POST' || req.url.split('?')[0] !== '/auth/token') return req;
+  const body = await readLimited(req);
+  const again = () => Object.assign(Readable.from([body]), { method: req.method, url: req.url, headers: req.headers, socket: req.socket, httpVersion: req.httpVersion });
+  const p = new URLSearchParams(body.toString('utf8'));
+  if (p.get('grant_type') !== 'refresh_token' || !p.get('refresh_token')) return again();
+  const key = crypto.createHash('sha256').update(p.get('refresh_token')).digest('hex');
+  for (const [k, until] of deadRefresh) if (until <= now()) deadRefresh.delete(k);
+  if (deadRefresh.has(key)) {
+    logStale(req);
+    await sleep(delay);
+    res.writeHead(400, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    res.end(JSON.stringify({ error: 'invalid_grant', error_description: 'Invalid refresh token' }));
+    return null;
+  }
+  const r = await fetch(`${base.replace(/\/+$/, '')}/auth/token`, { method: 'POST', body, headers: { 'content-type': 'application/x-www-form-urlencoded' } });
+  const text = await r.text();
+  if (r.status >= 400 && r.status < 500) deadRefresh.set(key, now() + DEAD_MS);
+  res.writeHead(r.status, { 'content-type': r.headers.get('content-type') || 'application/json', 'cache-control': 'no-store' });
+  res.end(text);
+  return null;
+}
+
 // The request to pass on, or null when the answer has been sent here.
 export async function prepareRequest(req, res, accessToken) {
   if (req.method === 'POST' && req.url.split('?')[0] === '/auth/token') {

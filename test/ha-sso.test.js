@@ -92,3 +92,21 @@ test('through the proxy: page, API call, token refresh, real login and websocket
   assert.deepEqual(wsAuth, { type: 'auth', access_token: REAL });
   assert.equal(extensions, undefined);
 });
+
+test('without the swap, a refresh token HA refused is answered here and never sent to HA again', async (t) => {
+  const { guardRefresh } = await import('../server/ha-sso.js');
+  let hits = 0;
+  const ha = http.createServer((req, res) => { hits++; req.resume(); req.on('end', () => { res.writeHead(400, { 'content-type': 'application/json' }); res.end('{"error":"invalid_grant"}'); }); });
+  await new Promise((r) => ha.listen(0, '127.0.0.1', r));
+  t.after(() => ha.close());
+  const base = `http://127.0.0.1:${ha.address().port}/`;
+  const front = http.createServer((req, res) => guardRefresh(req, res, base, { delay: 0 }).then((rq) => { if (rq) { res.writeHead(204); res.end(); } }));
+  await new Promise((r) => front.listen(0, '127.0.0.1', r));
+  t.after(() => front.close());
+  const url = `http://127.0.0.1:${front.address().port}/auth/token`;
+  const post = (body) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body });
+  assert.equal((await post('grant_type=refresh_token&refresh_token=dead')).status, 400);
+  assert.equal((await post('grant_type=refresh_token&refresh_token=dead')).status, 400);
+  assert.equal(hits, 1);
+  assert.equal((await post('grant_type=authorization_code&code=x')).status, 204);   // a real login passes on
+});
