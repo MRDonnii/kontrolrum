@@ -20,7 +20,7 @@ import { mergeSettings, baseSettings } from './defaults.js';
 import { loadSite, createSite, siteNotice } from './site.js';
 import { removeOldMusicCard } from './musiccard.js';
 import { proxyHttp, proxyUpgrade, openPath, prefixAware } from './proxy.js';
-import { guardRefresh, prepareRequest as haSsoRequest, sameOriginSocket, ssoHead } from './ha-sso.js';
+import { guardToken, prepareRequest as haSsoRequest, sameOriginSocket, ssoHead } from './ha-sso.js';
 import { Auth, canSee, isAdmin, parseCookies } from './auth.js';
 import { loginType, sessionCookies, loginState, ownLoginState, forgetSession, keepCookies, heldCookieNames, keepsWarm, checkSession, sessionRefused, remembersLogin, sessionCsrf, recentlyRefused, needsStoredLogin, LOGIN_TYPES, jarKey, sessionUsers } from './formlogin.js';
 import { addApps } from './appseed.js';
@@ -566,13 +566,13 @@ function proxyAppPage(req, res, user, svc, login, frame) {
   const pass = (rq, head = null) => proxyHttp(rq, res, svc, login, '/', true, true, login ? authFor(svc, login) : null, frame, head);
   if (!haSso(user, svc)) {
     if (svc?.special !== 'ha') return pass(req);
-    return guardRefresh(req, res, svc.url).then((rq) => rq && pass(rq)).catch((e) => {
+    return guardToken(req, res, svc.url).then((rq) => rq && pass(rq)).catch((e) => {
       console.error('[ha-sso]', e.message);
       if (!res.headersSent) res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' });
       res.end('Home Assistant svarede ikke');
     });
   }
-  return haSsoRequest(req, res, () => ha.accessToken()).then((rq) => rq && pass(rq, ssoHead())).catch((e) => {
+  return haSsoRequest(req, res, () => ha.accessToken(), svc.url).then((rq) => rq && pass(rq, ssoHead())).catch((e) => {
     console.error('[ha-sso]', e.message);
     if (!res.headersSent) res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' });
     res.end('Kontrolrum kunne ikke logge ind i Home Assistant');

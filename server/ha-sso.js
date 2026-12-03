@@ -2,7 +2,6 @@
 // Kontrolrum's own HA token on the way to HA (the Authorization header and the websocket's first message), and only for a signed-in
 // admin. The real token stays on the server, and the placeholder is worth nothing without a Kontrolrum session.
 import crypto from 'node:crypto';
-import { Readable } from 'node:stream';
 
 export const HA_SSO_TOKEN = 'kontrolrum-ha-sso';
 const LIFETIME = 1800;   // seconds, as HA's own access tokens
@@ -12,6 +11,8 @@ const MAX_BODY = 64 * 1024;
 // to the login page within seconds, and then it stays there (no redirect loop).
 export const ssoHead = () => `<script>(function(){try{var o=location.origin,n=Date.now(),t=${JSON.stringify(HA_SSO_TOKEN)};`
   + `localStorage.setItem('hassTokens',JSON.stringify({access_token:t,refresh_token:t,token_type:'Bearer',expires_in:${LIFETIME},expires:n+${LIFETIME * 1000},hassUrl:o,clientId:o+'/'}));`
+  // A login code left in the address (reload, restored window) would be exchanged again and refused by HA on every load.
+  + `var q=new URLSearchParams(location.search);if(q.has('auth_callback')&&location.pathname.indexOf('/auth/')!==0){['auth_callback','code','state','storeToken'].forEach(function(k){q.delete(k)});var s=q.toString();history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash)}`
   + `if(location.pathname.indexOf('/auth/authorize')===0){var l=+sessionStorage.getItem('krHaSso')||0;if(n-l>15000){sessionStorage.setItem('krHaSso',n);location.replace('/')}}`
   + `}catch(e){}})()</script>`;
 
@@ -20,12 +21,6 @@ export const isSsoBearer = (header) => header === `Bearer ${HA_SSO_TOKEN}`;
 export function isSsoRefresh(body) {
   const p = new URLSearchParams(body.toString('utf8'));
   return p.get('grant_type') === 'refresh_token' && p.get('refresh_token') === HA_SSO_TOKEN;
-}
-// Any token refresh from a signed-in admin's HA page. An old, real HA refresh token left in the browser (from before the
-// placeholder, or a page that was never reloaded) would be refused by HA, and HA's page retries without pause – a loop that
-// loads HA, its ban log, DNS (reverse lookups per failure) and the client's battery. Kontrolrum answers every refresh itself.
-export function isRefresh(body) {
-  return new URLSearchParams(body.toString('utf8')).get('grant_type') === 'refresh_token';
 }
 let staleLogged = 0, staleCount = 0;
 function logStale(req) {
@@ -51,48 +46,79 @@ function readLimited(req) {
   });
 }
 
-// Home Assistant without the SSO swap (another user, or a page opened before it): a refresh token HA has refused is
-// remembered for a while and answered here, slowly, so a page that retries without pause never reaches HA again
-// (each refusal costs HA a ban-log line and a reverse DNS lookup, and the page loops at full speed).
+// Every POST to HA's /auth/token passes here, whichever way HA was opened through Kontrolrum. Each refusal from HA costs a
+// ban-log line and a reverse DNS lookup, and HA's page retries without pause, so a stale token or an already-used login code
+// in a browser would loop against HA forever (seen from the Mac app: ~1 refusal every 3 s).
+//  - sso (a signed-in admin): every token refresh is answered here; HA never sees it.
+//  - a request body HA has refused is remembered for DEAD_MS and answered here, slowly, without asking HA again.
+//  - a client (address + browser) HA refuses BREAK_AFTER times within BREAK_WINDOW_MS is answered here for BREAK_MS,
+//    whatever it sends – so even a new token or a new code on every try cannot reach HA more than a few times.
+// A login with the right password still works: the password goes to /auth/login_flow, which is not touched, and the fresh
+// code that follows has not been refused before.
 const DEAD_MS = 10 * 60_000, DEAD_DELAY_MS = 15_000;
-const deadRefresh = new Map();   // sha256 of the refresh token -> time it may be tried again
+const BREAK_AFTER = 3, BREAK_WINDOW_MS = 60_000, BREAK_MS = 5 * 60_000;
+const deadBody = new Map();    // sha256 of the request body -> time it may be tried again
+const failures = new Map();    // client key -> times HA refused it
+const broken = new Map();      // client key -> time it may reach HA again
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-export async function guardRefresh(req, res, base, { delay = DEAD_DELAY_MS, now = Date.now } = {}) {
+const sha = (v) => crypto.createHash('sha256').update(v).digest('hex');
+const clientKey = (req) => sha(`${req.socket?.remoteAddress || ''}|${req.headers['user-agent'] || ''}`);
+let refusedLogged = 0, refusedCount = 0;
+function logRefused(req, grant, status) {
+  refusedCount++;
+  const now = Date.now();
+  if (now - refusedLogged < 60_000) return;
+  refusedLogged = now;
+  console.log(`[ha-sso] HA afviste /auth/token (${grant || '?'}, ${status}; ${refusedCount} gange) fra ${req.socket?.remoteAddress || '?'} – ${String(req.headers['user-agent'] || '').slice(0, 80)}`);
+  refusedCount = 0;
+}
+export function resetTokenGuard() { deadBody.clear(); failures.clear(); broken.clear(); }
+
+export async function guardToken(req, res, base, { sso = false, delay = DEAD_DELAY_MS, now = Date.now } = {}) {
   if (req.method !== 'POST' || req.url.split('?')[0] !== '/auth/token') return req;
   const body = await readLimited(req);
-  const again = () => Object.assign(Readable.from([body]), { method: req.method, url: req.url, headers: req.headers, socket: req.socket, httpVersion: req.httpVersion });
   const p = new URLSearchParams(body.toString('utf8'));
-  if (p.get('grant_type') !== 'refresh_token' || !p.get('refresh_token')) return again();
-  const key = crypto.createHash('sha256').update(p.get('refresh_token')).digest('hex');
-  for (const [k, until] of deadRefresh) if (until <= now()) deadRefresh.delete(k);
-  if (deadRefresh.has(key)) {
+  const grant = p.get('grant_type');
+  const reply = (status, obj) => {
+    res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    res.end(JSON.stringify(obj));
+    return null;
+  };
+  if (sso && grant === 'refresh_token') {
+    if (p.get('refresh_token') !== HA_SSO_TOKEN) logStale(req);
+    return reply(200, tokenReply());
+  }
+  const t = now();
+  for (const [k, until] of deadBody) if (until <= t) deadBody.delete(k);
+  for (const [k, until] of broken) if (until <= t) broken.delete(k);
+  const key = sha(body), who = clientKey(req);
+  if (deadBody.has(key) || broken.has(who)) {
     logStale(req);
     await sleep(delay);
-    res.writeHead(400, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-    res.end(JSON.stringify({ error: 'invalid_grant', error_description: 'Invalid refresh token' }));
-    return null;
+    return reply(400, { error: 'invalid_grant', error_description: 'Invalid credentials' });
   }
-  const r = await fetch(`${base.replace(/\/+$/, '')}/auth/token`, { method: 'POST', body, headers: { 'content-type': 'application/x-www-form-urlencoded' } });
+  const r = await fetch(`${base.replace(/\/+$/, '')}/auth/token`, {
+    method: 'POST', body,
+    headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': String(req.headers['user-agent'] || 'Kontrolrum') },
+  });
   const text = await r.text();
-  if (r.status >= 400 && r.status < 500) deadRefresh.set(key, now() + DEAD_MS);
+  if (r.status >= 400 && r.status < 500) {
+    deadBody.set(key, t + DEAD_MS);
+    const recent = (failures.get(who) || []).filter((x) => t - x < BREAK_WINDOW_MS);
+    recent.push(t);
+    failures.set(who, recent);
+    if (recent.length >= BREAK_AFTER) { broken.set(who, t + BREAK_MS); failures.delete(who); }
+    logRefused(req, grant, r.status);
+  } else if (r.ok) failures.delete(who);
   res.writeHead(r.status, { 'content-type': r.headers.get('content-type') || 'application/json', 'cache-control': 'no-store' });
   res.end(text);
   return null;
 }
 
 // The request to pass on, or null when the answer has been sent here.
-export async function prepareRequest(req, res, accessToken) {
-  if (req.method === 'POST' && req.url.split('?')[0] === '/auth/token') {
-    const body = await readLimited(req);
-    if (isRefresh(body)) {
-      if (!isSsoRefresh(body)) logStale(req);
-      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-      res.end(JSON.stringify(tokenReply()));
-      return null;
-    }
-    // A real login from HA's own login page: the body was read here, so it is sent on from memory.
-    return Object.assign(Readable.from([body]), { method: req.method, url: req.url, headers: req.headers, socket: req.socket, httpVersion: req.httpVersion });
-  }
+export async function prepareRequest(req, res, accessToken, base) {
+  const rq = await guardToken(req, res, base, { sso: true });
+  if (!rq) return null;
   if (isSsoBearer(req.headers.authorization)) req.headers.authorization = `Bearer ${await accessToken()}`;
   return req;
 }

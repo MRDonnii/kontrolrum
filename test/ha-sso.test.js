@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import net from 'node:net';
 import crypto from 'node:crypto';
-import { HA_SSO_TOKEN, prepareRequest, sameOriginSocket, ssoHead, swapAuthFrame } from '../server/ha-sso.js';
+import { HA_SSO_TOKEN, prepareRequest, guardToken, resetTokenGuard, sameOriginSocket, ssoHead, swapAuthFrame } from '../server/ha-sso.js';
 import { proxyHttp, proxyUpgrade } from '../server/proxy.js';
 
 const REAL = 'real-server-side-token';
@@ -40,6 +40,7 @@ test('a websocket from another site gets no swap', () => {
 });
 
 test('through the proxy: page, API call, token refresh, real login and websocket', async (t) => {
+  resetTokenGuard();
   const seen = {};
   const ha = http.createServer((req, res) => {
     const chunks = []; req.on('data', (c) => chunks.push(c));
@@ -57,7 +58,7 @@ test('through the proxy: page, API call, token refresh, real login and websocket
   });
   const svc = { id: 'home-assistant', url: `http://127.0.0.1:${await listen(ha)}/` };
   const front = http.createServer(async (req, res) => {
-    const rq = await prepareRequest(req, res, async () => REAL);
+    const rq = await prepareRequest(req, res, async () => REAL, svc.url);
     if (rq) proxyHttp(rq, res, svc, null, '/', true, true, null, null, ssoHead());
   });
   front.on('upgrade', (req, socket, head) => proxyUpgrade(req, socket, head, svc, null, '/', true, true, null, REAL));
@@ -93,20 +94,91 @@ test('through the proxy: page, API call, token refresh, real login and websocket
   assert.equal(extensions, undefined);
 });
 
-test('without the swap, a refresh token HA refused is answered here and never sent to HA again', async (t) => {
-  const { guardRefresh } = await import('../server/ha-sso.js');
+async function guardRig(t, answer) {
+  resetTokenGuard();
+  const seen = [];
+  const ha = http.createServer((req, res) => {
+    const chunks = []; req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      seen.push({ body: Buffer.concat(chunks).toString(), ua: req.headers['user-agent'] });
+      const [status, obj] = answer(Buffer.concat(chunks).toString());
+      res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(obj));
+    });
+  });
+  const base = `http://127.0.0.1:${await listen(ha)}/`;
+  const front = http.createServer((req, res) => guardToken(req, res, base, { delay: 0 }).then((rq) => { if (rq) { res.writeHead(204); res.end(); } }));
+  const url = `http://127.0.0.1:${await listen(front)}/auth/token`;
+  t.after(() => { front.close(); ha.close(); front.closeAllConnections(); ha.closeAllConnections(); });
+  const post = (body, ua = 'Mac-app') => fetch(url, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': ua }, body });
+  return { seen, post, url };
+}
+const refuse = () => [400, { error: 'invalid_grant' }];
+
+test('a refresh token HA refused is answered here and never sent to HA again', async (t) => {
+  const { seen, post } = await guardRig(t, refuse);
+  for (let i = 0; i < 5; i++) assert.equal((await post('grant_type=refresh_token&refresh_token=dead')).status, 400);
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].ua, 'Mac-app');   // HA's log shows who it was
+});
+
+test('a login code used up is not exchanged again, however often the page reloads', async (t) => {
+  const { seen, post } = await guardRig(t, refuse);
+  for (let i = 0; i < 20; i++) assert.equal((await post('grant_type=authorization_code&code=used&client_id=x')).status, 400);
+  assert.equal(seen.length, 1);
+});
+
+test('a client sending a new bad token every time reaches HA at most three times', async (t) => {
+  const { seen, post } = await guardRig(t, refuse);
+  for (let i = 0; i < 30; i++) await post(`grant_type=refresh_token&refresh_token=t${i}`);
+  assert.equal(seen.length, 3);
+  // another browser on the same address is not punished for it
+  assert.equal((await post('grant_type=authorization_code&code=fresh', 'Other-browser')).status, 400);
+  assert.equal(seen.length, 4);
+});
+
+test('a good login passes, other requests are left alone, and a slip does not lock anyone out', async (t) => {
+  const { seen, post, url } = await guardRig(t, (b) => (b.includes('good') ? [200, { access_token: 'a' }] : [400, { error: 'invalid_grant' }]));
+  assert.equal((await post('grant_type=authorization_code&code=bad1')).status, 400);
+  const ok = await post('grant_type=authorization_code&code=good');
+  assert.equal(ok.status, 200);
+  assert.equal((await ok.json()).access_token, 'a');
+  assert.equal((await post('grant_type=authorization_code&code=bad2')).status, 400);
+  assert.equal((await post('grant_type=refresh_token&refresh_token=good2')).status, 200);   // a success clears the count
+  assert.equal(seen.length, 4);
+  assert.equal((await fetch(url.replace('/auth/token', '/api/states'))).status, 204);
+});
+
+test('for a signed-in admin every refresh is answered here, never by HA', async (t) => {
+  resetTokenGuard();
   let hits = 0;
-  const ha = http.createServer((req, res) => { hits++; req.resume(); req.on('end', () => { res.writeHead(400, { 'content-type': 'application/json' }); res.end('{"error":"invalid_grant"}'); }); });
-  await new Promise((r) => ha.listen(0, '127.0.0.1', r));
-  t.after(() => ha.close());
-  const base = `http://127.0.0.1:${ha.address().port}/`;
-  const front = http.createServer((req, res) => guardRefresh(req, res, base, { delay: 0 }).then((rq) => { if (rq) { res.writeHead(204); res.end(); } }));
-  await new Promise((r) => front.listen(0, '127.0.0.1', r));
-  t.after(() => front.close());
-  const url = `http://127.0.0.1:${front.address().port}/auth/token`;
-  const post = (body) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body });
-  assert.equal((await post('grant_type=refresh_token&refresh_token=dead')).status, 400);
-  assert.equal((await post('grant_type=refresh_token&refresh_token=dead')).status, 400);
-  assert.equal(hits, 1);
-  assert.equal((await post('grant_type=authorization_code&code=x')).status, 204);   // a real login passes on
+  const ha = http.createServer((req, res) => { hits++; req.resume(); res.end('{}'); });
+  const base = `http://127.0.0.1:${await listen(ha)}/`;
+  const front = http.createServer((req, res) => guardToken(req, res, base, { sso: true, delay: 0 }).then(() => {}));
+  const url = `http://127.0.0.1:${await listen(front)}/auth/token`;
+  t.after(() => { front.close(); ha.close(); front.closeAllConnections(); ha.closeAllConnections(); });
+  for (const tok of [HA_SSO_TOKEN, 'old-real-token', 'another-old-one']) {
+    const r = await (await fetch(url, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: `grant_type=refresh_token&refresh_token=${tok}` })).json();
+    assert.equal(r.access_token, HA_SSO_TOKEN);
+  }
+  assert.equal(hits, 0);
+});
+
+test('the page drops a login code left in the address, but not on HA login pages', () => {
+  const run = (href) => {
+    const u = new URL(href); let replaced = null; const store = {};
+    const fakeWin = {
+      location: { origin: u.origin, pathname: u.pathname, search: u.search, hash: u.hash, replace() {} },
+      history: { state: null, replaceState: (_s, _t, to) => { replaced = to; } },
+      localStorage: { setItem: (k, v) => { store[k] = v; } },
+      sessionStorage: { getItem: () => null, setItem() {} },
+      URLSearchParams,
+    };
+    const js = ssoHead().replace(/^<script>|<\/script>$/g, '');
+    new Function(...Object.keys(fakeWin), 'Date', js)(...Object.values(fakeWin), Date);
+    return replaced;
+  };
+  assert.equal(run('http://ha.local/lovelace/0?auth_callback=1&code=abc&state=xyz#x'), '/lovelace/0#x');
+  assert.equal(run('http://ha.local/?auth_callback=1&code=abc&state=xyz&edit=1'), '/?edit=1');
+  assert.equal(run('http://ha.local/auth/authorize?client_id=a&state=s&code=c'), null);
+  assert.equal(run('http://ha.local/lovelace/0'), null);
 });
