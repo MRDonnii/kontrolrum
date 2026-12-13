@@ -3,6 +3,7 @@
 import http from 'node:http';
 import https from 'node:https';
 import dns from 'node:dns';
+import zlib from 'node:zlib';
 
 // DNS-cache: Node slår værtsnavnet op ved hver ny forbindelse. Kontrolrum prober mange tjenester på samme vært
 // (fx pink.seedhost.eu) hele tiden, hvilket gav ca. 2.200 DNS-opslag i timen i AdGuard. Svar gemmes i 5 min;
@@ -70,7 +71,15 @@ export function request(url, opts = {}) {
           const r = await request(next, { ...opts, followRedirects: followRedirects - 1 });
           return resolve({ ...r, ms: ms + (r.ms || 0) });
         }
-        const raw = Buffer.concat(chunks);
+        let raw = Buffer.concat(chunks);
+        const enc = String(res.headers['content-encoding'] || '').trim().toLowerCase();
+        if (raw.length && enc && enc !== 'identity') {
+          try {
+            if (enc === 'gzip' || enc === 'x-gzip') raw = zlib.gunzipSync(raw);
+            else if (enc === 'deflate') raw = zlib.inflateSync(raw);
+            else if (enc === 'br') raw = zlib.brotliDecompressSync(raw);
+          } catch { /* keep raw bytes */ }
+        }
         const text = raw.toString('utf8');
         let json;
         if ((res.headers['content-type'] || '').includes('json') || /^[\[{]/.test(text.trim())) {

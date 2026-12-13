@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import zlib from 'node:zlib';
 import { proxyHttp, passEncoding } from '../server/proxy.js';
+import { getJson } from '../server/http.js';
 
 const listen = (srv) => new Promise((ok) => srv.listen(0, '127.0.0.1', () => ok(srv.address().port)));
 const JS = 'console.log("http://127.0.0.1:UP/x");'.repeat(200);
@@ -12,6 +13,17 @@ const JS = 'console.log("http://127.0.0.1:UP/x");'.repeat(200);
 const seen = [];
 const upstream = http.createServer((req, res) => {
   seen.push({ url: req.url, ae: req.headers['accept-encoding'] });
+  if (req.url === '/api/map_tiles/tilejson.json') {
+    // Always pre-compressed gzip even when Accept-Encoding: identity (as HA map_tiles does).
+    const out = zlib.gzipSync(JSON.stringify({ tilejson: '3.0.0', tiles: ['/api/map_tiles/vector/{z}/{x}/{y}.mvt'] }));
+    res.writeHead(200, { 'content-type': 'application/json', 'content-encoding': 'gzip', 'content-length': out.length });
+    return res.end(out);
+  }
+  if (req.url.endsWith('.mvt')) {
+    const out = zlib.gzipSync(Buffer.from('MVT_PAYLOAD'));
+    res.writeHead(200, { 'content-type': 'application/vnd.mapbox-vector-tile', 'content-encoding': 'gzip', 'content-length': out.length });
+    return res.end(out);
+  }
   const body = req.url.startsWith('/page') ? `<a href="http://127.0.0.1:${upPort}/y">y</a>` : JS.replaceAll('UP', String(upPort));
   const type = req.url.startsWith('/page') ? 'text/html' : 'application/javascript';
   const gz = /gzip/.test(req.headers['accept-encoding'] || '');
@@ -63,4 +75,25 @@ test('pages are still fetched uncompressed and rewritten', async () => {
   assert.equal(seen.at(-1).ae, 'identity');
   assert.equal(r.headers['content-encoding'], undefined);
   assert.equal(r.body.toString(), '<a href="/y">y</a>');
+});
+
+test('pre-compressed JSON (e.g. HA tilejson.json) is decoded before rewriting', async () => {
+  const r = await get('/api/map_tiles/tilejson.json', 'gzip, deflate, br');
+  assert.equal(seen.at(-1).ae, 'identity');
+  assert.equal(r.headers['content-encoding'], undefined);
+  assert.equal(Number(r.headers['content-length']), r.body.length);
+  const parsed = JSON.parse(r.body.toString('utf8'));
+  assert.equal(parsed.tilejson, '3.0.0');
+});
+
+test('pre-compressed binary tiles (e.g. HA .mvt) keep Content-Encoding when piped through', async () => {
+  const r = await get('/api/map_tiles/vector/13/4322/2533.mvt', 'gzip, deflate, br');
+  assert.equal(r.headers['content-encoding'], 'gzip');
+  assert.equal(Number(r.headers['content-length']), r.body.length);
+  assert.equal(zlib.gunzipSync(r.body).toString('utf8'), 'MVT_PAYLOAD');
+});
+
+test('http client decodes unexpected gzip responses before JSON parsing', async () => {
+  const data = await getJson(`http://127.0.0.1:${upPort}/api/map_tiles/tilejson.json`);
+  assert.equal(data.tilejson, '3.0.0');
 });

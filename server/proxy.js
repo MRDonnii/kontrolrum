@@ -4,6 +4,7 @@ import http from 'node:http';
 import https from 'node:https';
 import tls from 'node:tls';
 import net from 'node:net';
+import zlib from 'node:zlib';
 import { looksLoggedOut, freshCsrf, pastLoginPage } from './formlogin.js';
 import { allowFraming } from './embed.js';
 import { relayFirstFrame } from './ha-sso.js';
@@ -23,6 +24,17 @@ export function passEncoding(portMode, method, url, acceptEncoding) {
   const want = String(acceptEncoding || '').toLowerCase().split(',').map((x) => x.split(';')[0].trim());
   const ok = ENCODINGS.filter((e) => want.includes(e));
   return ok.length ? ok.join(', ') : null;
+}
+
+// Some upstreams (e.g. Home Assistant's pre-compressed map tiles and tilejson) send Content-Encoding even when asked for identity.
+function decodeBody(buf, enc) {
+  if (!buf.length || !enc || enc === 'identity') return buf;
+  try {
+    if (enc === 'gzip' || enc === 'x-gzip') return zlib.gunzipSync(buf);
+    if (enc === 'deflate') return zlib.inflateSync(buf);
+    if (enc === 'br') return zlib.brotliDecompressSync(buf);
+  } catch { /* fall back to raw bytes */ }
+  return buf;
 }
 
 // portMode: the app gets its own Kontrolrum port and keeps its real paths, so nothing but the origin is rewritten.
@@ -234,7 +246,7 @@ export async function proxyHttp(req, res, svc, creds, prefix, raw = false, portM
         const chunks = [];
         ur.on('data', (c) => chunks.push(c));
         ur.on('end', () => {
-          let text = Buffer.concat(chunks).toString('utf8');
+          let text = decodeBody(Buffer.concat(chunks), enc).toString('utf8');
           if (portMode && auth?.type === 'warden' && /text\/html/i.test(type)) text = rewriteVncPage(text, svc);
           let page = aware ? text : rewriteBody(text, type, t, prefix);
           if (htmlHead && /text\/html/i.test(type)) { page = page.replace(/<head[^>]*>/i, (m) => m + htmlHead); out['cache-control'] = 'no-store'; delete out.etag; delete out['last-modified']; }
@@ -245,6 +257,7 @@ export async function proxyHttp(req, res, svc, creds, prefix, raw = false, portM
         });
         ur.on('error', () => res.destroy());
       } else {
+        if (enc && enc !== 'identity') out['content-encoding'] = ur.headers['content-encoding'];
         if (ur.headers['content-length']) out['content-length'] = ur.headers['content-length'];
         res.writeHead(ur.statusCode, out);
         ur.pipe(res);
