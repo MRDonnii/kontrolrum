@@ -13,7 +13,7 @@ set -euo pipefail
 MODE=local; [ "${1:-}" = "--ghcr" ] && MODE=ghcr
 DEPLOY_ENV=${KR_DEPLOY_ENV:-$HOME/.config/kontrolrum/deploy.env}
 [ -r "$DEPLOY_ENV" ] || { echo "$DEPLOY_ENV mangler – kopiér tools/deploy.env.example dertil og udfyld den."; exit 1; }
-KR_HOST='' KR_SSH_KEY='' KR_LAN_IP='' KR_HOST_IP='' KR_WEBUI_HOST='' KR_URL=''
+KR_HOST='' KR_SSH_KEY='' KR_LAN_IP='' KR_LAN_MAC='' KR_HOST_IP='' KR_WEBUI_HOST='' KR_URL=''
 # shellcheck source=/dev/null
 . "$DEPLOY_ENV"
 [ -n "$KR_HOST" ] || { echo "KR_HOST mangler i $DEPLOY_ENV"; exit 1; }
@@ -30,7 +30,8 @@ fi
 # The Unraid template with this host's addresses in place of the example ones (unraid/my-Kontrolrum.xml).
 TEMPLATE=$(mktemp); trap 'rm -f "$TEMPLATE" "${KEY_TMP:-}"' EXIT
 sed -e "s|192\.168\.1\.20|${KR_LAN_IP:-192.168.1.20}|g" -e "s|192\.168\.1\.10|${KR_HOST_IP:-192.168.1.10}|g" \
-    -e "s|kontrolrum\.local|${KR_WEBUI_HOST:-kontrolrum.local}|g" unraid/my-Kontrolrum.xml > "$TEMPLATE"
+    -e "s|kontrolrum\.local|${KR_WEBUI_HOST:-kontrolrum.local}|g" \
+    ${KR_LAN_MAC:+-e "s|gw-priority=-1|gw-priority=-1,mac-address=$KR_LAN_MAC|"} unraid/my-Kontrolrum.xml > "$TEMPLATE"
 
 # The container swap itself (networks, ports, health check, rollback, 3 images kept) is unraid/swap.sh – the same script the
 # host helper unraid/update-runner.sh uses for "Opdatér" under Indstillinger → Om.

@@ -19,10 +19,11 @@ IMAGE=${1:?usage: swap.sh IMAGE}
 APP=${KR_APP:-/mnt/user/appdata/kontrolrum}
 SWAP_ENV=${KR_SWAP_ENV:-$APP/operations/swap.env}
 [ -r "$SWAP_ENV" ] || { echo "$SWAP_ENV mangler – kopiér unraid/swap.env.example dertil og udfyld den. Intet er ændret." >&2; exit 2; }
-KR_LAN_IP='' KR_HOST_ROUTE='' KR_WEBUI='' KR_ICON_URL=''
+KR_LAN_IP='' KR_LAN_MAC='' KR_HOST_ROUTE='' KR_WEBUI='' KR_ICON_URL=''
 # shellcheck source=/dev/null
 . "$SWAP_ENV"
 [[ -z "$KR_LAN_IP" || "$KR_LAN_IP" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || { echo "ugyldig KR_LAN_IP i $SWAP_ENV" >&2; exit 2; }
+[[ -z "$KR_LAN_MAC" || "$KR_LAN_MAC" =~ ^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$ ]] || { echo "ugyldig KR_LAN_MAC i $SWAP_ENV" >&2; exit 2; }
 GHCR=ghcr.io/mrdonnii/kontrolrum
 exec 7>"${KR_DEPLOY_LOCK:-/tmp/kontrolrum-deploy.lock}"
 flock -w 900 7 || { echo "en anden udrulning af Kontrolrum kører" >&2; exit 1; }
@@ -34,7 +35,9 @@ flock -w 900 7 || { echo "en anden udrulning af Kontrolrum kører" >&2; exit 1; 
 # first, hence "a-kontrolrum" (before "br0"); with the old name "kontrolrum" port 8470 died after every reboot.
 NET=a-kontrolrum
 RUN_ARGS=(--restart unless-stopped --network "$NET")
-[ -n "$KR_LAN_IP" ] && RUN_ARGS+=(--network "name=br0,ip=$KR_LAN_IP,gw-priority=-1")
+# KR_LAN_MAC keeps the same MAC on br0 across updates; without it Docker picks a new random one each time, and the
+# router sees a new client and an IP conflict on KR_LAN_IP.
+[ -n "$KR_LAN_IP" ] && RUN_ARGS+=(--network "name=br0,ip=$KR_LAN_IP,gw-priority=-1${KR_LAN_MAC:+,mac-address=$KR_LAN_MAC}")
 RUN_ARGS+=(--cap-add NET_ADMIN --sysctl net.ipv4.ip_unprivileged_port_start=0)
 [ -n "$KR_HOST_ROUTE" ] && RUN_ARGS+=(-e "HOST_ROUTE=$KR_HOST_ROUTE")
 RUN_ARGS+=(-e EXTRA_PORTS=80 -e HTTPS_PORT=443
